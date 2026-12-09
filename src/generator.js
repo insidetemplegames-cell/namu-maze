@@ -620,21 +620,42 @@ export function generateWorld(seedString, difficultyId = 'normal') {
   const seedUint32 = hashSeedString(combinedSeed);
   const rng = createPRNG(seedUint32);
 
-  // シードに紐づく「大叫喚」「大焦熱」抽選
-  const isDaikyokan = rng.chance(0.45);
-  const isDaishonetsu = rng.chance(0.45);
+  // 難易度ごとの「大叫喚」「大焦熱」抽選ルール
+  let isDaikyokan = false;
+  let isDaishonetsu = false;
+  if (diff.id === 'easy') {
+    // 初級：大は発生しない
+    isDaikyokan = false;
+    isDaishonetsu = false;
+  } else if (diff.id === 'normal') {
+    // 中級：どちらか一方にのみ発生
+    if (rng.chance(0.5)) {
+      isDaikyokan = true;
+    } else {
+      isDaishonetsu = true;
+    }
+  } else {
+    // 上級：両方必ず発生
+    isDaikyokan = true;
+    isDaishonetsu = true;
+  }
 
-  // 4パターンのバランス割当（穴は必ず偶数、2ブロック分割は最低1面、鍵は2〜3個）
-  const patternSets = [
-    [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE],
-    [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE, FACE_PATTERN.NONE],
-    [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE],
-    [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE, FACE_PATTERN.NONE],
-  ];
+  // 難易度ごとの4パターン割当（初級は分断なし・カギなし、中級・上級は分断あり・カギ最大3個）
+  const patternSets = diff.id === 'easy'
+    ? [
+        [FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE, FACE_PATTERN.NONE, FACE_PATTERN.NONE, FACE_PATTERN.NONE],
+        [FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE, FACE_PATTERN.NONE],
+      ]
+    : [
+        [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE],
+        [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE, FACE_PATTERN.NONE],
+        [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE],
+        [FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.KEY_AND_HOLE, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.HOLE_ONLY, FACE_PATTERN.NONE, FACE_PATTERN.NONE],
+      ];
   const assignedPatterns = rng.shuffle(rng.pick(patternSets));
 
-  // お堂を置く面（スタート面0以外から選択）
-  const templeFaceId = rng.pick([1, 2, 3, 4, 5]);
+  // お堂を置く面（上級は必ず阿鼻地獄=面5、初級・中級はスタート面0以外からランダム）
+  const templeFaceId = diff.id === 'hard' ? 5 : rng.pick([1, 2, 3, 4, 5]);
 
   // 穴ペアを生成
   const holeFaceIds = [];

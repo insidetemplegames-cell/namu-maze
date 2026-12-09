@@ -133,6 +133,7 @@ export const DIFFICULTIES = {
     ropeHalfWidth: 0.37,
     lavaRatio: 0.40,
     daishonetsuLavaRatio: 0.72,
+    templeDiscoveryMode: 'visible', // 画面に表示されれば発見
   },
   normal: {
     id: 'normal',
@@ -149,6 +150,7 @@ export const DIFFICULTIES = {
     ropeHalfWidth: 0.31,
     lavaRatio: 0.50,
     daishonetsuLavaRatio: 0.82,
+    templeDiscoveryMode: 'visible', // 画面に表示されれば発見
   },
   hard: {
     id: 'hard',
@@ -165,6 +167,7 @@ export const DIFFICULTIES = {
     ropeHalfWidth: 0.26,
     lavaRatio: 0.60,
     daishonetsuLavaRatio: 0.90,
+    templeDiscoveryMode: 'touch', // 接触しないと発見とみなさない
   },
 };
 

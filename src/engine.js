@@ -610,18 +610,25 @@ export class GameEngine {
       }
     }
 
-    // お堂（昇天ゴール）の判定
+    // お堂（極楽往生ゴール）の判定
     if (face.temple) {
       const tx = face.temple.x + 0.5;
       const ty = face.temple.y + 0.5;
       const dist = Math.hypot(p.x - tx, p.y - ty);
 
-      // 近くに見つけたら発見済みとして記録
-      if (!face.temple.discovered && dist < 1.8) {
-        face.temple.discovered = true;
-        this.discoveredTempleFaceName = face.name;
-        this.showToast(`『お堂』を発見！（${face.name}）`, 2.8, 'holy');
-        this.notifyHUD();
+      // 難易度別の発見判定：
+      // 初級・中級（visible）は画面にお堂が表示されれば発見（阿鼻地獄は視界内に入った時、それ以外の面は面に入った瞬間）
+      // 上級（touch）は接触するまで発見とみなさない
+      const discoveryMode = this.world.difficulty.templeDiscoveryMode || 'visible';
+      if (!face.temple.discovered && discoveryMode === 'visible') {
+        const isVisibleOnScreen =
+          face.id !== 5 || dist <= this.world.difficulty.abiVision * 0.92;
+        if (isVisibleOnScreen) {
+          face.temple.discovered = true;
+          this.discoveredTempleFaceName = face.name;
+          this.showToast(`『お堂』を発見！（${face.name}）`, 2.8, 'holy');
+          this.notifyHUD();
+        }
       }
 
       if (dist < 0.62) {
