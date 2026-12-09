@@ -1,4 +1,4 @@
-# 南無キューブ迷路（Namu Maze）
+# 地獄巡り（Namu Maze）
 
 地獄をモチーフにした、6面キューブ迷路のジャイロ操作ブラウザゲーム（HTML5 Canvas + Vanilla JavaScript + Web Audio API）です。ビルド不要で GitHub Pages にてそのまま静的ホスティングできます。
 

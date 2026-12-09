@@ -68,18 +68,26 @@ html, body {
   letter-spacing: 0.06em;
 }
 
-.badge {
-  font-size: 0.72rem;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #e5e7eb;
+.face-concept {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  line-height: 1.35;
 }
 
-.badge-split {
-  background: rgba(225, 29, 72, 0.25);
-  border: 1px solid rgba(251, 113, 133, 0.6);
-  color: #fecdd3;
+.goal-bar {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #fde68a;
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+
+.goal-bar.goal-unlocked {
+  color: #e0f2fe;
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.55);
 }
 
 .timer-box {
@@ -425,6 +433,37 @@ input[type="text"], select {
 .records-list li.muted {
   color: var(--text-muted);
   cursor: default;
+}
+
+/* ジャイロガイドモーダル */
+.guide-card {
+  max-width: 400px;
+}
+
+.guide-text {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: #e5e7eb;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #d1d5db;
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #eab308;
 }
 
 /* クリア画面 */

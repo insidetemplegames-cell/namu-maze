@@ -1,4 +1,4 @@
-import { KANJI_LIST, DIFFICULTIES, PATTERN_LABELS } from './config.js';
+import { KANJI_LIST, DIFFICULTIES } from './config.js';
 import { generateWorld } from './generator.js';
 import { InputManager } from './input.js';
 import { SoundEngine } from './audio.js';
@@ -12,6 +12,7 @@ import {
 } from './storage.js';
 
 const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
+const GYRO_GUIDE_SKIP_KEY = 'namu_maze_skip_gyro_guide_v1';
 
 class App {
   constructor() {
@@ -28,6 +29,9 @@ class App {
 
     this.dom = {
       titleOverlay: document.getElementById('title-overlay'),
+      gyroGuideOverlay: document.getElementById('gyro-guide-overlay'),
+      gyroGuideSkip: document.getElementById('gyro-guide-skip'),
+      btnGyroGuideOk: document.getElementById('btn-gyro-guide-ok'),
       clearOverlay: document.getElementById('clear-overlay'),
       seedInput: document.getElementById('seed-input'),
       randomSeedBtn: document.getElementById('random-seed-btn'),
@@ -38,7 +42,8 @@ class App {
       startGyroBtn: document.getElementById('start-gyro-btn'),
 
       hudFaceName: document.getElementById('hud-face-name'),
-      hudFaceBadge: document.getElementById('hud-face-badge'),
+      hudFaceConcept: document.getElementById('hud-face-concept'),
+      hudGoalBar: document.getElementById('hud-goal-bar'),
       hudTimer: document.getElementById('hud-timer'),
       hudBest: document.getElementById('hud-best'),
       hudKanjiRow: document.getElementById('hud-kanji-row'),
@@ -83,6 +88,35 @@ class App {
 
     this.dom.startGyroBtn.addEventListener('click', async () => {
       this.sound.unlock();
+      let skipGuide = false;
+      try {
+        skipGuide = localStorage.getItem(GYRO_GUIDE_SKIP_KEY) === '1';
+      } catch {
+        skipGuide = false;
+      }
+
+      if (!skipGuide) {
+        this.dom.gyroGuideSkip.checked = false;
+        this.dom.gyroGuideOverlay.classList.remove('hidden');
+        return;
+      }
+
+      const res = await this.input.enableGyro();
+      this.showToast(res.message, res.ok ? 'info' : 'warn');
+      this.updateGyroButtons();
+      this.startGame(res.ok);
+    });
+
+    this.dom.btnGyroGuideOk.addEventListener('click', async () => {
+      this.sound.unlock();
+      if (this.dom.gyroGuideSkip.checked) {
+        try {
+          localStorage.setItem(GYRO_GUIDE_SKIP_KEY, '1');
+        } catch {
+          // 無視
+        }
+      }
+      this.dom.gyroGuideOverlay.classList.add('hidden');
       const res = await this.input.enableGyro();
       this.showToast(res.message, res.ok ? 'info' : 'warn');
       this.updateGyroButtons();
@@ -255,8 +289,18 @@ class App {
 
   updateHUD(state) {
     this.dom.hudFaceName.textContent = state.faceName;
-    this.dom.hudFaceBadge.textContent = PATTERN_LABELS[state.pattern] || '';
-    this.dom.hudFaceBadge.className = `badge ${state.isTwoBlock ? 'badge-split' : ''}`;
+    this.dom.hudFaceConcept.textContent = state.faceDesc || '';
+
+    // ゲーム目的の常時表示
+    if (state.isPurified) {
+      this.dom.hudGoalBar.textContent = state.discoveredTempleFaceName
+        ? `目的：封印が解けた！${state.discoveredTempleFaceName}のお堂へ向かい極楽往生しよう`
+        : '目的：封印が解けた！お堂を探し出して極楽往生しよう';
+      this.dom.hudGoalBar.className = 'goal-bar goal-unlocked';
+    } else {
+      this.dom.hudGoalBar.textContent = `目的：六つの印を見つけてお堂へ向かおう（${state.collectedKanji.length}/6）`;
+      this.dom.hudGoalBar.className = 'goal-bar';
+    }
 
     // 南無阿弥陀仏 6文字の常時表示（取得済みが光る）
     this.dom.hudKanjiRow.innerHTML = '';

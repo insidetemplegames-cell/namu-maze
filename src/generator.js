@@ -250,8 +250,15 @@ function buildFaceTerrain(faceId, pattern, diff, isDaikyokan, isDaishonetsu, rng
   }
 
   let name = def.baseName;
-  if (faceId === 3 && isDaikyokan) name = def.greatName;
-  if (faceId === 4 && isDaishonetsu) name = def.greatName;
+  let desc = def.desc;
+  if (faceId === 3 && isDaikyokan) {
+    name = def.greatName;
+    desc = def.greatDesc || def.desc;
+  }
+  if (faceId === 4 && isDaishonetsu) {
+    name = def.greatName;
+    desc = def.greatDesc || def.desc;
+  }
 
   const isRopeHell = faceId === 1;
   const fillTile = isRopeHell ? TILE.ABYSS : TILE.WALL;
@@ -365,7 +372,7 @@ function buildFaceTerrain(faceId, pattern, diff, isDaikyokan, isDaishonetsu, rng
     name,
     baseName: def.baseName,
     kanji: def.kanji,
-    desc: def.desc,
+    desc,
     palette: def.palette,
     pattern,
     isTwoBlock,

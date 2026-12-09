@@ -639,14 +639,22 @@ export class GameRenderer {
     if (flash.isAllSix) {
       ctx.fillStyle = `rgba(254, 249, 195, ${alpha * 0.22})`;
       ctx.beginPath();
-      ctx.arc(0, 0, S * 0.42, 0, Math.PI * 2);
+      ctx.arc(0, 0, S * 0.44, 0, Math.PI * 2);
       ctx.fill();
+
+      // 南無阿弥陀仏を縦に並べて荘厳に描画
+      const chars = Array.from(flash.text);
+      const fontSize = Math.round(S * 0.105);
+      const stepY = fontSize * 1.15;
+      const startY = -((chars.length - 1) * stepY) / 2;
 
       ctx.shadowColor = '#fde047';
       ctx.shadowBlur = 24;
       ctx.fillStyle = `rgba(255, 251, 235, ${alpha})`;
-      ctx.font = `700 ${Math.round(S * 0.11)}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
-      ctx.fillText(flash.text, 0, 0);
+      ctx.font = `700 ${fontSize}px "Hiragino Mincho ProN", "Yu Mincho", serif`;
+      chars.forEach((ch, idx) => {
+        ctx.fillText(ch, 0, startY + idx * stepY);
+      });
     } else {
       ctx.shadowColor = '#facc15';
       ctx.shadowBlur = 20;

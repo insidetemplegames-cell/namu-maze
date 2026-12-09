@@ -70,7 +70,8 @@ export const HELL_FACES = [
     baseName: '叫喚地獄',
     greatName: '大叫喚地獄',
     kanji: '弥',
-    desc: '果てしなく長い迷宮。大叫喚になるとさらに長大化する。',
+    desc: '分岐と迂回が入り組んだ長い迷宮。',
+    greatDesc: '【大叫喚】さらに広大に入り組んだ果てなき迷宮。',
     palette: {
       bg: '#14110b',
       wall: '#3e331f',
@@ -84,7 +85,8 @@ export const HELL_FACES = [
     baseName: '焦熱地獄',
     greatName: '大焦熱地獄',
     kanji: '陀',
-    desc: '溶岩の広がる熱砂の迷宮。大焦熱では溶岩が広がり道が狭まる。',
+    desc: '溶岩の広がる熱砂の迷宮。溶岩に触れると入口へ戻される。',
+    greatDesc: '【大焦熱】溶岩が広がり安全路が狭まった灼熱の迷宮。',
     palette: {
       bg: '#1c0a06',
       wall: '#4b1a0e',

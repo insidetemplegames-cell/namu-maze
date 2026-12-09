@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>南無キューブ迷路 — 六道地獄ジャイロ迷宮</title>
+  <title>地獄巡り — 六道キューブ迷宮</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -13,13 +13,18 @@
       <div class="hud-row hud-row-main">
         <div class="face-info">
           <span id="hud-face-name" class="face-name">等活地獄</span>
-          <span id="hud-face-badge" class="badge">標準</span>
         </div>
         <div class="timer-box">
           <div class="timer-current">⏱ <span id="hud-timer">00:00.00</span></div>
           <div class="timer-best">BEST <span id="hud-best">--:--.--</span></div>
         </div>
       </div>
+
+      <!-- 各地獄のコンセプト -->
+      <div id="hud-face-concept" class="face-concept">亡者が徘徊する地獄。30秒ごとに風が吹き亡者が蘇る。</div>
+
+      <!-- ゲーム目的 -->
+      <div id="hud-goal-bar" class="goal-bar">目的：六つの印（南無阿弥陀仏）を集めてお堂へ向かおう</div>
 
       <!-- 南無阿弥陀仏 6文字常時表示 -->
       <div class="hud-row hud-row-kanji">
@@ -59,8 +64,8 @@
     <div id="title-overlay" class="overlay">
       <div class="modal-card">
         <div class="title-emblem">南 無 阿 弥 陀 仏</div>
-        <h1>南無キューブ迷路</h1>
-        <p class="subtitle">六道地獄を巡り、6つの祠の念を集めて「お堂」より昇天せよ。</p>
+        <h1>地獄巡り</h1>
+        <p class="subtitle">六つの地獄を巡り、六つの印を集めて「お堂」より極楽往生を目指せ。</p>
 
         <div class="form-group">
           <label for="seed-input">シード文字列（日本語・英数字対応）</label>
@@ -90,8 +95,8 @@
           <strong>操作・ルール:</strong>
           <ul>
             <li>PCは <code>WASD</code> / <code>矢印キー</code>、スマホは端末の傾き（または画面ドラッグ）で移動。</li>
-            <li>6面それぞれの<strong>祠</strong>で「南・無・阿・弥・陀・仏」を集め、<strong>お堂</strong>へ到達すると昇天クリア。</li>
-            <li><strong>鍵</strong>で封印扉を開き、<strong>穴</strong>で他面へ直通ワープ。鍵・穴が揃う面は<strong>2ブロック分断</strong>されます。</li>
+            <li>6面それぞれの<strong>祠</strong>で「南・無・阿・弥・陀・仏」の六つの印を集め、<strong>お堂</strong>へ到達すると極楽往生となります。</li>
+            <li><strong>鍵</strong>で封印扉を開き、<strong>穴</strong>で他の地獄へ直通移動できます。</li>
           </ul>
         </div>
 
@@ -102,12 +107,32 @@
       </div>
     </div>
 
-    <!-- 昇天クリアモーダル -->
+    <!-- ジャイロ基準点ガイドモーダル -->
+    <div id="gyro-guide-overlay" class="overlay hidden">
+      <div class="modal-card guide-card">
+        <div class="title-emblem">ジャイロ操作のコツ</div>
+        <h2>基準点ボタンについて</h2>
+        <p class="guide-text">
+          スマホを傾けて魂を操作します。<br />
+          持ちやすい角度に構えた状態で、画面下部の <strong>「🎯 基準点」</strong> ボタンを押すと、その角度がニュートラル（静止位置）に設定されます。<br />
+          姿勢を変えたときや操作しづらいと感じたときは、いつでも押し直せます。
+        </p>
+        <label class="checkbox-row">
+          <input id="gyro-guide-skip" type="checkbox" />
+          <span>次回からこの説明を表示しない</span>
+        </label>
+        <div class="action-buttons">
+          <button id="btn-gyro-guide-ok" class="primary-btn gyro-btn">OK（ゲーム開始）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 極楽往生クリアモーダル -->
     <div id="clear-overlay" class="overlay hidden">
       <div class="modal-card clear-card">
         <div class="ascension-halo">南 無 阿 弥 陀 仏</div>
-        <h2>昇天クリア</h2>
-        <p class="subtitle">六道の迷宮を抜け、浄土へと至りました。</p>
+        <h2>極楽往生</h2>
+        <p class="subtitle">六つの地獄を巡り抜き、極楽浄土へと往生しました。</p>
         <div id="clear-time" class="clear-time">00:00.00</div>
         <div id="clear-best-badge" class="clear-best-badge"></div>
         <div id="clear-seed-info" class="clear-meta"></div>
