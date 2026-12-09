@@ -193,8 +193,16 @@ export class InputManager {
         return { x: 0, y: 0, source: 'gyro' };
       }
       const adj = Math.min(1, (mag - this.deadzone) / (1 - this.deadzone));
-      // 非線形カーブ：少しの傾きは繊細にゆっくり、大きく傾けると力強く速く転がる
-      const curved = Math.pow(adj, 1.45);
+      // 18°（adj ≈ 0.57）まで緩やかに立ち上がり、18°〜30°で一気に加速する滑らかな2段階カーブ
+      const knee = (18 / this.maxTiltDeg - this.deadzone) / (1 - this.deadzone);
+      let curved;
+      if (adj <= knee) {
+        const t = adj / knee;
+        curved = 0.29 * Math.pow(t, 1.35);
+      } else {
+        const u = (adj - knee) / (1 - knee);
+        curved = 0.29 + 0.71 * (0.4 * u + 0.6 * u * u);
+      }
       return {
         x: (this.smoothX / mag) * curved,
         y: (this.smoothY / mag) * curved,
