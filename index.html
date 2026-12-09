@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>南無キューブ迷路 — 六道地獄ジャイロ迷宮</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 上部HUD -->
+    <header class="hud-top">
+      <div class="hud-row hud-row-main">
+        <div class="face-info">
+          <span id="hud-face-name" class="face-name">等活地獄</span>
+          <span id="hud-face-badge" class="badge">標準</span>
+        </div>
+        <div class="timer-box">
+          <div class="timer-current">⏱ <span id="hud-timer">00:00.00</span></div>
+          <div class="timer-best">BEST <span id="hud-best">--:--.--</span></div>
+        </div>
+      </div>
+
+      <!-- 南無阿弥陀仏 6文字常時表示 -->
+      <div class="hud-row hud-row-kanji">
+        <div id="hud-kanji-row" class="kanji-row" aria-label="南無阿弥陀仏の祠フラグ">
+          <span class="kanji-slot">南</span>
+          <span class="kanji-slot">無</span>
+          <span class="kanji-slot">阿</span>
+          <span class="kanji-slot">弥</span>
+          <span class="kanji-slot">陀</span>
+          <span class="kanji-slot">仏</span>
+        </div>
+        <div id="hud-temple-memo" class="temple-memo">お堂メモ: 未発見</div>
+      </div>
+
+      <div class="hud-row hud-row-sub">
+        <div id="hud-keys-row" class="keys-row"><span class="muted-key">鍵なし</span></div>
+        <div id="hud-gimmick-info" class="gimmick-info">風まであと 30秒</div>
+      </div>
+    </header>
+
+    <!-- メインキャンバス領域 -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="game-toast" class="game-toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- 下部コントロールバー -->
+    <footer class="hud-bottom">
+      <button id="btn-gyro-toggle" class="ctrl-btn">⌨️ キー/タッチ</button>
+      <button id="btn-calibrate" class="ctrl-btn">🎯 基準点</button>
+      <button id="btn-mute" class="ctrl-btn">🔊 音あり</button>
+      <button id="btn-retry" class="ctrl-btn">↻ 再挑戦</button>
+      <button id="btn-menu" class="ctrl-btn">☰ 設定</button>
+    </footer>
+
+    <!-- タイトル / シード設定モーダル -->
+    <div id="title-overlay" class="overlay">
+      <div class="modal-card">
+        <div class="title-emblem">南 無 阿 弥 陀 仏</div>
+        <h1>南無キューブ迷路</h1>
+        <p class="subtitle">六道地獄を巡り、6つの祠の念を集めて「お堂」より昇天せよ。</p>
+
+        <div class="form-group">
+          <label for="seed-input">シード文字列（日本語・英数字対応）</label>
+          <div class="seed-input-row">
+            <input id="seed-input" type="text" value="南無阿弥陀仏" maxlength="40" placeholder="例: 極楽浄土 / enma-777" />
+            <button id="random-seed-btn" type="button" class="secondary-btn">🎲 ランダム</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="difficulty-select">難易度</label>
+          <select id="difficulty-select">
+            <option value="easy">初級（浅層）— 迷路やや広め・ギミック控えめ</option>
+            <option value="normal" selected>中級（深層）— 標準バランス</option>
+            <option value="hard">上級（無間）— 広大迷路・厳格ギミック</option>
+          </select>
+        </div>
+
+        <div id="seed-preview-best" class="preview-best">ローカルベスト: 未クリア</div>
+
+        <div class="action-buttons">
+          <button id="start-gyro-btn" class="primary-btn gyro-btn">📱 ジャイロで開始（スマホ推奨）</button>
+          <button id="start-btn" class="primary-btn">⌨️ キーボード／タッチで開始</button>
+        </div>
+
+        <div class="help-box">
+          <strong>操作・ルール:</strong>
+          <ul>
+            <li>PCは <code>WASD</code> / <code>矢印キー</code>、スマホは端末の傾き（または画面ドラッグ）で移動。</li>
+            <li>6面それぞれの<strong>祠</strong>で「南・無・阿・弥・陀・仏」を集め、<strong>お堂</strong>へ到達すると昇天クリア。</li>
+            <li><strong>鍵</strong>で封印扉を開き、<strong>穴</strong>で他面へ直通ワープ。鍵・穴が揃う面は<strong>2ブロック分断</strong>されます。</li>
+          </ul>
+        </div>
+
+        <div class="records-box">
+          <div class="records-title">最近のローカルクリア記録（クリックでシード読込）</div>
+          <ul id="recent-records-list" class="records-list"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 昇天クリアモーダル -->
+    <div id="clear-overlay" class="overlay hidden">
+      <div class="modal-card clear-card">
+        <div class="ascension-halo">南 無 阿 弥 陀 仏</div>
+        <h2>昇天クリア</h2>
+        <p class="subtitle">六道の迷宮を抜け、浄土へと至りました。</p>
+        <div id="clear-time" class="clear-time">00:00.00</div>
+        <div id="clear-best-badge" class="clear-best-badge"></div>
+        <div id="clear-seed-info" class="clear-meta"></div>
+        <div id="clear-stats" class="clear-meta"></div>
+
+        <div class="action-buttons">
+          <button id="btn-clear-retry" class="primary-btn">↻ 同じシードでタイム更新を狙う</button>
+          <button id="btn-clear-title" class="secondary-btn">シード・難易度を変更する</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

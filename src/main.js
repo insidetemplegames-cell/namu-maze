@@ -1,0 +1,337 @@
+import { KANJI_LIST, DIFFICULTIES, PATTERN_LABELS } from './config.js';
+import { generateWorld } from './generator.js';
+import { InputManager } from './input.js';
+import { SoundEngine } from './audio.js';
+import { GameEngine } from './engine.js';
+import { GameRenderer } from './renderer.js';
+import {
+  getBestRecord,
+  saveClearRecord,
+  listRecentRecords,
+  formatTime,
+} from './storage.js';
+
+const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
+
+class App {
+  constructor() {
+    this.input = new InputManager();
+    this.sound = new SoundEngine();
+    this.canvas = document.getElementById('game-canvas');
+    this.renderer = new GameRenderer(this.canvas);
+    this.input.bindTouchCanvas(this.canvas);
+
+    this.engine = null;
+    this.world = null;
+    this.rafId = null;
+    this.lastTime = 0;
+
+    this.dom = {
+      titleOverlay: document.getElementById('title-overlay'),
+      clearOverlay: document.getElementById('clear-overlay'),
+      seedInput: document.getElementById('seed-input'),
+      randomSeedBtn: document.getElementById('random-seed-btn'),
+      difficultySelect: document.getElementById('difficulty-select'),
+      seedPreviewBest: document.getElementById('seed-preview-best'),
+      recentRecordsList: document.getElementById('recent-records-list'),
+      startBtn: document.getElementById('start-btn'),
+      startGyroBtn: document.getElementById('start-gyro-btn'),
+
+      hudFaceName: document.getElementById('hud-face-name'),
+      hudFaceBadge: document.getElementById('hud-face-badge'),
+      hudTimer: document.getElementById('hud-timer'),
+      hudBest: document.getElementById('hud-best'),
+      hudKanjiRow: document.getElementById('hud-kanji-row'),
+      hudTempleMemo: document.getElementById('hud-temple-memo'),
+      hudKeysRow: document.getElementById('hud-keys-row'),
+      hudGimmickInfo: document.getElementById('hud-gimmick-info'),
+      toastEl: document.getElementById('game-toast'),
+
+      btnGyroToggle: document.getElementById('btn-gyro-toggle'),
+      btnCalibrate: document.getElementById('btn-calibrate'),
+      btnMute: document.getElementById('btn-mute'),
+      btnMenu: document.getElementById('btn-menu'),
+      btnRetry: document.getElementById('btn-retry'),
+
+      clearTime: document.getElementById('clear-time'),
+      clearBestBadge: document.getElementById('clear-best-badge'),
+      clearSeedInfo: document.getElementById('clear-seed-info'),
+      clearStats: document.getElementById('clear-stats'),
+      btnClearRetry: document.getElementById('btn-clear-retry'),
+      btnClearTitle: document.getElementById('btn-clear-title'),
+    };
+
+    this.bindUI();
+    this.refreshTitlePreview();
+  }
+
+  bindUI() {
+    this.dom.seedInput.addEventListener('input', () => this.refreshTitlePreview());
+    this.dom.difficultySelect.addEventListener('change', () => this.refreshTitlePreview());
+
+    this.dom.randomSeedBtn.addEventListener('click', () => {
+      const base = PRESET_SEEDS[Math.floor(Math.random() * PRESET_SEEDS.length)];
+      const num = Math.floor(Math.random() * 900 + 100);
+      this.dom.seedInput.value = `${base}-${num}`;
+      this.refreshTitlePreview();
+    });
+
+    this.dom.startBtn.addEventListener('click', () => {
+      this.sound.unlock();
+      this.startGame(false);
+    });
+
+    this.dom.startGyroBtn.addEventListener('click', async () => {
+      this.sound.unlock();
+      const res = await this.input.enableGyro();
+      this.showToast(res.message, res.ok ? 'info' : 'warn');
+      this.updateGyroButtons();
+      this.startGame(res.ok);
+    });
+
+    this.dom.btnGyroToggle.addEventListener('click', async () => {
+      this.sound.unlock();
+      if (this.input.gyroActive) {
+        this.input.disableGyro();
+        this.showToast('キーボード／タッチ操作に切替', 'info');
+      } else {
+        const res = await this.input.enableGyro();
+        this.showToast(res.message, res.ok ? 'info' : 'warn');
+      }
+      this.updateGyroButtons();
+    });
+
+    this.dom.btnCalibrate.addEventListener('click', () => {
+      if (this.input.calibrate()) {
+        this.showToast('ジャイロ基準点をキャリブレーションしました', 'info');
+      } else {
+        this.showToast('ジャイロ有効時に基準点を調整できます', 'warn');
+      }
+    });
+
+    this.dom.btnMute.addEventListener('click', () => {
+      this.sound.unlock();
+      const muted = this.sound.toggleMute();
+      this.dom.btnMute.textContent = muted ? '🔇 消音' : '🔊 音あり';
+    });
+
+    this.dom.btnMenu.addEventListener('click', () => {
+      this.stopLoop();
+      this.dom.clearOverlay.classList.add('hidden');
+      this.dom.titleOverlay.classList.remove('hidden');
+      this.refreshTitlePreview();
+    });
+
+    this.dom.btnRetry.addEventListener('click', () => {
+      this.sound.unlock();
+      this.startGame(this.input.gyroActive);
+    });
+
+    this.dom.btnClearRetry.addEventListener('click', () => {
+      this.sound.unlock();
+      this.startGame(this.input.gyroActive);
+    });
+
+    this.dom.btnClearTitle.addEventListener('click', () => {
+      this.dom.clearOverlay.classList.add('hidden');
+      this.dom.titleOverlay.classList.remove('hidden');
+      this.refreshTitlePreview();
+    });
+  }
+
+  updateGyroButtons() {
+    this.dom.btnGyroToggle.textContent = this.input.gyroActive ? '📱 ジャイロON' : '⌨️ キー/タッチ';
+  }
+
+  refreshTitlePreview() {
+    const seed = this.dom.seedInput.value.trim() || '南無阿弥陀仏';
+    const diffId = this.dom.difficultySelect.value;
+    const best = getBestRecord(seed, diffId);
+    if (best) {
+      this.dom.seedPreviewBest.textContent = `ローカルベスト: ${formatTime(best.bestTimeSec)}（クリア ${best.clearCount}回）`;
+    } else {
+      this.dom.seedPreviewBest.textContent = 'ローカルベスト: 未クリア';
+    }
+
+    const recent = listRecentRecords(5);
+    this.dom.recentRecordsList.innerHTML = '';
+    if (recent.length === 0) {
+      this.dom.recentRecordsList.innerHTML = '<li class="muted">まだクリア記録がありません</li>';
+    } else {
+      for (const r of recent) {
+        const li = document.createElement('li');
+        const diffLabel = DIFFICULTIES[r.difficultyId]?.label || r.difficultyId;
+        const tags = [
+          r.isDaikyokan ? '大叫喚' : '',
+          r.isDaishonetsu ? '大焦熱' : '',
+        ].filter(Boolean).join('・');
+        li.innerHTML = `<span><strong>${this.escapeHtml(r.seedString)}</strong> <small>(${diffLabel}${tags ? ' / ' + tags : ''})</small></span><span>${formatTime(r.bestTimeSec)}</span>`;
+        li.addEventListener('click', () => {
+          this.dom.seedInput.value = r.seedString;
+          this.dom.difficultySelect.value = r.difficultyId;
+          this.refreshTitlePreview();
+        });
+        this.dom.recentRecordsList.appendChild(li);
+      }
+    }
+  }
+
+  escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  startGame() {
+    const seed = this.dom.seedInput.value.trim() || '南無阿弥陀仏';
+    const diffId = this.dom.difficultySelect.value;
+
+    this.world = generateWorld(seed, diffId);
+    this.engine = new GameEngine(this.world, this.input, this.sound, {
+      onHUDUpdate: (state) => this.updateHUD(state),
+      onToast: (text, tone) => this.showToast(text, tone),
+      onClear: (res) => this.handleClear(res),
+    });
+
+    const best = getBestRecord(seed, diffId);
+    this.dom.hudBest.textContent = best ? formatTime(best.bestTimeSec) : '--:--.--';
+
+    this.dom.titleOverlay.classList.add('hidden');
+    this.dom.clearOverlay.classList.add('hidden');
+    this.updateGyroButtons();
+
+    // シード抽選の告知
+    const special = [];
+    if (this.world.isDaikyokan) special.push('大叫喚地獄');
+    if (this.world.isDaishonetsu) special.push('大焦熱地獄');
+    const msg = special.length > 0
+      ? `シード「${seed}」生成完了（抽選: ${special.join('・')}）`
+      : `シード「${seed}」生成完了`;
+    this.showToast(msg, 'info');
+
+    this.stopLoop();
+    this.lastTime = performance.now();
+    const loop = (now) => {
+      const dt = (now - this.lastTime) / 1000;
+      this.lastTime = now;
+      if (this.engine) {
+        this.engine.update(dt);
+        this.renderer.render(this.engine, dt);
+        this.updateFastHUD();
+      }
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  }
+
+  stopLoop() {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
+  }
+
+  updateFastHUD() {
+    if (!this.engine) return;
+    this.dom.hudTimer.textContent = formatTime(this.engine.elapsedTime);
+
+    const fId = this.engine.currentFaceId;
+    if (fId === 0) {
+      this.dom.hudGimmickInfo.textContent = `風まであと ${Math.ceil(this.engine.windTimer)}秒`;
+    } else if (fId === 1) {
+      this.dom.hudGimmickInfo.textContent = '一本綱渡り：踏み外し注意';
+    } else if (fId === 2) {
+      this.dom.hudGimmickInfo.textContent = this.engine.invulnTimer > 0
+        ? `引力無効・無敵: ${this.engine.invulnTimer.toFixed(1)}秒`
+        : '美男美女の引力に注意';
+    } else if (fId === 3) {
+      this.dom.hudGimmickInfo.textContent = this.world.isDaikyokan ? '大叫喚：長大な迷宮' : '叫喚：長い迷宮';
+    } else if (fId === 4) {
+      this.dom.hudGimmickInfo.textContent = this.world.isDaishonetsu ? '大焦熱：狭路＆溶岩拡大' : '溶岩接触で入口復帰';
+    } else if (fId === 5) {
+      this.dom.hudGimmickInfo.textContent = '無間闇：視界制限＋迷いの環';
+    }
+  }
+
+  updateHUD(state) {
+    this.dom.hudFaceName.textContent = state.faceName;
+    this.dom.hudFaceBadge.textContent = PATTERN_LABELS[state.pattern] || '';
+    this.dom.hudFaceBadge.className = `badge ${state.isTwoBlock ? 'badge-split' : ''}`;
+
+    // 南無阿弥陀仏 6文字の常時表示（取得済みが光る）
+    this.dom.hudKanjiRow.innerHTML = '';
+    for (const ch of KANJI_LIST) {
+      const span = document.createElement('span');
+      const got = state.collectedKanji.includes(ch);
+      span.className = `kanji-slot ${got ? 'lit' : ''} ${state.isPurified ? 'purified' : ''}`;
+      span.textContent = ch;
+      this.dom.hudKanjiRow.appendChild(span);
+    }
+
+    // お堂メモ
+    if (state.discoveredTempleFaceName) {
+      this.dom.hudTempleMemo.textContent = `お堂メモ: ${state.discoveredTempleFaceName}${state.isPurified ? '（封印解除！）' : '（封印中）'}`;
+      this.dom.hudTempleMemo.className = `temple-memo ${state.isPurified ? 'unlocked' : 'found'}`;
+    } else {
+      this.dom.hudTempleMemo.textContent = state.isPurified ? 'お堂メモ: 未発見（探せ！）' : 'お堂メモ: 未発見';
+      this.dom.hudTempleMemo.className = 'temple-memo';
+    }
+
+    // 所持している固有鍵
+    this.dom.hudKeysRow.innerHTML = '';
+    if (state.ownedKeys.length === 0) {
+      this.dom.hudKeysRow.innerHTML = '<span class="muted-key">鍵なし</span>';
+    } else {
+      for (const k of state.ownedKeys) {
+        const chip = document.createElement('span');
+        chip.className = 'key-chip';
+        chip.style.borderColor = k.color;
+        chip.style.color = k.color;
+        chip.textContent = `🔑 ${k.name}`;
+        this.dom.hudKeysRow.appendChild(chip);
+      }
+    }
+  }
+
+  showToast(text, tone = 'info') {
+    const el = this.dom.toastEl;
+    el.textContent = text;
+    el.className = `game-toast show tone-${tone}`;
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+    }, 2800);
+  }
+
+  handleClear(res) {
+    const { record, isNewBest } = saveClearRecord(
+      this.world.seedString,
+      this.world.difficulty.id,
+      res.elapsedTime,
+      {
+        isDaikyokan: this.world.isDaikyokan,
+        isDaishonetsu: this.world.isDaishonetsu,
+      }
+    );
+
+    this.dom.hudBest.textContent = formatTime(record.bestTimeSec);
+    this.dom.clearTime.textContent = formatTime(res.elapsedTime);
+    this.dom.clearBestBadge.textContent = isNewBest ? '✨ NEW BEST TIME ✨' : `ベスト: ${formatTime(record.bestTimeSec)}`;
+
+    const variants = [];
+    if (this.world.isDaikyokan) variants.push('大叫喚地獄');
+    if (this.world.isDaishonetsu) variants.push('大焦熱地獄');
+    this.dom.clearSeedInfo.textContent =
+      `シード: 「${this.world.seedString}」 / ${this.world.difficulty.label}` +
+      (variants.length ? ` / ${variants.join('・')}` : '');
+
+    this.dom.clearStats.textContent =
+      `面移動: ${res.stats.faceMoves}回 / 穴ワープ: ${res.stats.holeWarps}回 / 復帰: ${res.stats.falls}回 / ノックバック: ${res.stats.knockbacks}回`;
+
+    this.dom.clearOverlay.classList.remove('hidden');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  new App();
+});
