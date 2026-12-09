@@ -452,6 +452,28 @@ input[type="text"], select {
   z-index: 50;
 }
 
+#lyrics-overlay {
+  z-index: 52;
+}
+
+.lyrics-card {
+  max-width: 420px;
+}
+
+.lyrics-body {
+  white-space: pre-wrap;
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: #fef3c7;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(253, 224, 71, 0.2);
+  border-radius: 10px;
+  padding: 14px 16px;
+  max-height: 54dvh;
+  overflow-y: auto;
+  text-align: center;
+}
+
 .settings-card, .confirm-card {
   max-width: 420px;
 }

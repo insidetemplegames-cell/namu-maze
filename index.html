@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>地獄巡り — 六道キューブ迷宮</title>
-  <link rel="stylesheet" href="./style.css?v=13" />
+  <link rel="stylesheet" href="./style.css?v=14" />
 </head>
 <body>
   <div id="app">
@@ -62,7 +62,7 @@
         <h2>BGMを鳴らしますか？</h2>
         <p class="guide-text" style="text-align: center;">
           BGM「地獄のビート」を再生してプレイできます。<br />
-          設定メニューからいつでも消音にできます。
+          設定メニューからいつでも BGM / SE を個別に切り替えられます。
         </p>
         <div class="confirm-buttons">
           <button id="btn-bgm-no" class="secondary-btn">🔇 いいえ</button>
@@ -100,6 +100,7 @@
         <div class="action-buttons">
           <button id="start-gyro-btn" class="primary-btn gyro-btn">📱 ジャイロで開始（スマホ推奨）</button>
           <button id="start-btn" class="primary-btn">⌨️ キーボード／タッチで開始</button>
+          <button id="btn-title-lyrics" class="secondary-btn">📜 歌詞「地獄のビート」を見る</button>
         </div>
 
         <div class="help-box">
@@ -168,9 +169,11 @@
         </div>
 
         <div class="settings-actions">
-          <button id="btn-mute" class="secondary-btn">🔊 音あり</button>
+          <button id="btn-bgm-toggle" class="secondary-btn">🎵 BGM: OFF</button>
+          <button id="btn-se-toggle" class="secondary-btn">🔔 SE: ON</button>
           <button id="btn-gyro-toggle" class="secondary-btn">⌨️ キー/タッチ</button>
           <button id="btn-calibrate" class="secondary-btn">🎯 基準点を調整</button>
+          <button id="btn-settings-lyrics" class="secondary-btn">📜 歌詞を見る</button>
           <button id="btn-retry" class="secondary-btn danger-btn">↻ 再挑戦</button>
         </div>
 
@@ -195,6 +198,40 @@
       </div>
     </div>
 
+    <!-- 歌詞モーダル -->
+    <div id="lyrics-overlay" class="overlay hidden">
+      <div class="modal-card lyrics-card">
+        <div class="title-emblem">テーマ曲</div>
+        <h2>地獄のビート</h2>
+        <div class="lyrics-body">ここはどこって？ 地獄のなか♪
+でも構わずに グルーヴ全開！
+六つの地獄を くるりと巡り
+他力本願で 願うだけ
+まだ到着は してないけれど
+行きたい気持ちは もう満タン♪
+極楽浄土は まだまだ先さ♪
+なんとかなるさ まぁいけるやろ♪
+ステップ踏んで ゴー・ゴー・ゴー！
+地獄のビートで 踊り明かせ
+今夜も気楽に まぁいけるやろ♪
+戻されても 何度でもトライ
+焦らずいこうぜ 楽観ムード♪
+
+[Guitar &amp; Horn Solo]
+
+極楽浄土は まだまだ先さ♪
+なんとかなるさ まぁいけるやろ♪
+ステップ踏んで ゴー・ゴー・ゴー！
+地獄のビートで 踊り明かせ
+ゴールはいつか まぁいけるやろ♪
+まぁいけるやろ♪
+まぁいけるやろっ！（チャッチャーン♪）</div>
+        <div class="action-buttons" style="margin-top: 12px; margin-bottom: 0;">
+          <button id="btn-lyrics-close" class="primary-btn gyro-btn">閉じる</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 極楽往生クリアモーダル -->
     <div id="clear-overlay" class="overlay hidden">
       <div class="modal-card clear-card">
@@ -214,6 +251,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=13"></script>
+  <script type="module" src="./src/main.js?v=14"></script>
 </body>
 </html>

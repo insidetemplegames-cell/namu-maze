@@ -3,7 +3,7 @@
 export class SoundEngine {
   constructor() {
     this.ctx = null;
-    this.muted = false;
+    this.seEnabled = true;
     this.bgmBuffer = null;
     this.bgmLoading = false;
     this.bgmSource = null;
@@ -31,10 +31,10 @@ export class SoundEngine {
     const resumeAll = () => {
       if (document.hidden) return;
       this.isPageActive = true;
-      if (this.ctx && this.ctx.state === 'suspended' && !this.muted) {
+      if (this.ctx && this.ctx.state === 'suspended' && (this.seEnabled || this.bgmEnabled)) {
         this.ctx.resume().catch(() => {});
       }
-      if (this.bgmEnabled && !this.muted) {
+      if (this.bgmEnabled) {
         this._ensureBgmPlaying();
       }
     };
@@ -60,7 +60,7 @@ export class SoundEngine {
   _startDeadmanSwitch() {
     this._stopDeadmanSwitch();
     const keepAlive = () => {
-      if (!this.ctx || !this.bgmGain || !this.bgmEnabled || this.muted || !this.isPageActive || document.hidden) {
+      if (!this.ctx || !this.bgmGain || !this.bgmEnabled || !this.isPageActive || document.hidden) {
         return;
       }
       const now = this.ctx.currentTime;
@@ -92,7 +92,7 @@ export class SoundEngine {
       const res = await fetch(encodeURI('./地獄のビート.mp3'));
       const arr = await res.arrayBuffer();
       this.bgmBuffer = await this.ctx.decodeAudioData(arr);
-      if (this.bgmEnabled && !this.muted && this.isPageActive && !document.hidden) {
+      if (this.bgmEnabled && this.isPageActive && !document.hidden) {
         this._startBgmNode();
       }
     } catch {
@@ -146,7 +146,7 @@ export class SoundEngine {
   }
 
   _ensureBgmPlaying() {
-    if (!this.bgmEnabled || this.muted || !this.isPageActive || document.hidden) return;
+    if (!this.bgmEnabled || !this.isPageActive || document.hidden) return;
     this.unlock();
     if (this.bgmBuffer) {
       this._startBgmNode();
@@ -157,11 +157,28 @@ export class SoundEngine {
 
   setBgmEnabled(enabled) {
     this.bgmEnabled = !!enabled;
-    if (this.bgmEnabled && !this.muted) {
+    if (this.bgmEnabled) {
       this._ensureBgmPlaying();
     } else {
       this._stopBgmNode();
     }
+    return this.bgmEnabled;
+  }
+
+  toggleBgm() {
+    return this.setBgmEnabled(!this.bgmEnabled);
+  }
+
+  setSeEnabled(enabled) {
+    this.seEnabled = !!enabled;
+    if (this.seEnabled) {
+      this.unlock();
+    }
+    return this.seEnabled;
+  }
+
+  toggleSe() {
+    return this.setSeEnabled(!this.seEnabled);
   }
 
   unlock() {
@@ -171,23 +188,13 @@ export class SoundEngine {
         this.ctx = new AudioCtx();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended' && !this.muted && this.isPageActive) {
+    if (this.ctx && this.ctx.state === 'suspended' && this.isPageActive) {
       this.ctx.resume().catch(() => {});
     }
   }
 
-  toggleMute() {
-    this.muted = !this.muted;
-    if (this.muted) {
-      this._stopBgmNode();
-    } else if (this.bgmEnabled) {
-      this._ensureBgmPlaying();
-    }
-    return this.muted;
-  }
-
   _canPlay() {
-    return !this.muted && this.ctx && this.ctx.state === 'running';
+    return this.seEnabled && this.ctx && this.ctx.state === 'running';
   }
 
   _tone(freq, startOffset, duration, type = 'sine', gainPeak = 0.14, endFreq = null) {

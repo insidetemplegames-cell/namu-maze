@@ -1,15 +1,15 @@
-import { KANJI_LIST, DIFFICULTIES } from './config.js?v=13';
-import { generateWorld } from './generator.js?v=13';
-import { InputManager } from './input.js?v=13';
-import { SoundEngine } from './audio.js?v=13';
-import { GameEngine } from './engine.js?v=13';
-import { GameRenderer } from './renderer.js?v=13';
+import { KANJI_LIST, DIFFICULTIES } from './config.js?v=14';
+import { generateWorld } from './generator.js?v=14';
+import { InputManager } from './input.js?v=14';
+import { SoundEngine } from './audio.js?v=14';
+import { GameEngine } from './engine.js?v=14';
+import { GameRenderer } from './renderer.js?v=14';
 import {
   getBestRecord,
   saveClearRecord,
   listRecentRecords,
   formatTime,
-} from './storage.js?v=13';
+} from './storage.js?v=14';
 
 const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
 const GYRO_GUIDE_SKIP_KEY = 'namu_maze_skip_gyro_guide_v1';
@@ -47,6 +47,10 @@ class App {
       confirmRetryOverlay: document.getElementById('confirm-retry-overlay'),
       btnConfirmRetryCancel: document.getElementById('btn-confirm-retry-cancel'),
       btnConfirmRetryOk: document.getElementById('btn-confirm-retry-ok'),
+      lyricsOverlay: document.getElementById('lyrics-overlay'),
+      btnTitleLyrics: document.getElementById('btn-title-lyrics'),
+      btnSettingsLyrics: document.getElementById('btn-settings-lyrics'),
+      btnLyricsClose: document.getElementById('btn-lyrics-close'),
       clearOverlay: document.getElementById('clear-overlay'),
       seedInput: document.getElementById('seed-input'),
       randomSeedBtn: document.getElementById('random-seed-btn'),
@@ -68,7 +72,8 @@ class App {
 
       btnGyroToggle: document.getElementById('btn-gyro-toggle'),
       btnCalibrate: document.getElementById('btn-calibrate'),
-      btnMute: document.getElementById('btn-mute'),
+      btnBgmToggle: document.getElementById('btn-bgm-toggle'),
+      btnSeToggle: document.getElementById('btn-se-toggle'),
       btnMenu: document.getElementById('btn-menu'),
       btnRetry: document.getElementById('btn-retry'),
 
@@ -88,13 +93,27 @@ class App {
     this.dom.btnBgmYes.addEventListener('click', () => {
       this.sound.unlock();
       this.sound.setBgmEnabled(true);
+      this.updateAudioButtons();
       this.dom.bgmConfirmOverlay.classList.add('hidden');
     });
 
     this.dom.btnBgmNo.addEventListener('click', () => {
       this.sound.unlock();
       this.sound.setBgmEnabled(false);
+      this.updateAudioButtons();
       this.dom.bgmConfirmOverlay.classList.add('hidden');
+    });
+
+    this.dom.btnTitleLyrics.addEventListener('click', () => {
+      this.dom.lyricsOverlay.classList.remove('hidden');
+    });
+
+    this.dom.btnSettingsLyrics.addEventListener('click', () => {
+      this.dom.lyricsOverlay.classList.remove('hidden');
+    });
+
+    this.dom.btnLyricsClose.addEventListener('click', () => {
+      this.dom.lyricsOverlay.classList.add('hidden');
     });
 
     this.dom.seedInput.addEventListener('input', () => this.refreshTitlePreview());
@@ -186,10 +205,18 @@ class App {
       }
     });
 
-    this.dom.btnMute.addEventListener('click', () => {
+    this.dom.btnBgmToggle.addEventListener('click', () => {
       this.sound.unlock();
-      const muted = this.sound.toggleMute();
-      this.dom.btnMute.textContent = muted ? '🔇 消音' : '🔊 音あり';
+      const on = this.sound.toggleBgm();
+      this.updateAudioButtons();
+      this.showToast(on ? 'BGM を ON にしました' : 'BGM を OFF にしました', 'info');
+    });
+
+    this.dom.btnSeToggle.addEventListener('click', () => {
+      this.sound.unlock();
+      const on = this.sound.toggleSe();
+      this.updateAudioButtons();
+      this.showToast(on ? '効果音（SE）を ON にしました' : '効果音（SE）を OFF にしました', 'info');
     });
 
     this.dom.btnMenu.addEventListener('click', () => {
@@ -238,6 +265,11 @@ class App {
 
   updateGyroButtons() {
     this.dom.btnGyroToggle.textContent = this.input.gyroActive ? '📱 ジャイロON' : '⌨️ キー/タッチ';
+  }
+
+  updateAudioButtons() {
+    this.dom.btnBgmToggle.textContent = this.sound.bgmEnabled ? '🎵 BGM: ON' : '🎵 BGM: OFF';
+    this.dom.btnSeToggle.textContent = this.sound.seEnabled ? '🔔 SE: ON' : '🔔 SE: OFF';
   }
 
   refreshTitlePreview() {
@@ -360,6 +392,7 @@ class App {
       : '未';
 
     this.dom.settingsOverlay.classList.remove('hidden');
+    this.updateAudioButtons();
   }
 
   closeSettingsModal() {
