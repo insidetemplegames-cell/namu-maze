@@ -1,15 +1,15 @@
-import { KANJI_LIST, DIFFICULTIES } from './config.js';
-import { generateWorld } from './generator.js';
-import { InputManager } from './input.js';
-import { SoundEngine } from './audio.js';
-import { GameEngine } from './engine.js';
-import { GameRenderer } from './renderer.js';
+import { KANJI_LIST, DIFFICULTIES } from './config.js?v=5';
+import { generateWorld } from './generator.js?v=5';
+import { InputManager } from './input.js?v=5';
+import { SoundEngine } from './audio.js?v=5';
+import { GameEngine } from './engine.js?v=5';
+import { GameRenderer } from './renderer.js?v=5';
 import {
   getBestRecord,
   saveClearRecord,
   listRecentRecords,
   formatTime,
-} from './storage.js';
+} from './storage.js?v=5';
 
 const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
 const GYRO_GUIDE_SKIP_KEY = 'namu_maze_skip_gyro_guide_v1';
@@ -299,9 +299,11 @@ class App {
       const dt = (now - this.lastTime) / 1000;
       this.lastTime = now;
       if (this.engine) {
-        this.engine.update(dt);
-        this.renderer.render(this.engine, dt);
-        this.updateFastHUD();
+        if (!this.engine.paused) {
+          this.engine.update(dt);
+          this.updateFastHUD();
+        }
+        this.renderer.render(this.engine, this.engine.paused ? 0 : dt);
       }
       this.rafId = requestAnimationFrame(loop);
     };
@@ -318,6 +320,9 @@ class App {
   openSettingsModal() {
     if (!this.engine) return;
     this.engine.paused = true;
+    this.engine.player.vx = 0;
+    this.engine.player.vy = 0;
+    this.input.resetSmoothing();
     const state = this.engine.getHUDState();
 
     this.dom.settingsTime.textContent = formatTime(state.elapsedTime);
@@ -346,8 +351,12 @@ class App {
     this.dom.confirmRetryOverlay.classList.add('hidden');
     this.dom.settingsOverlay.classList.add('hidden');
     if (this.engine) {
+      this.engine.player.vx = 0;
+      this.engine.player.vy = 0;
+      this.engine.invulnTimer = Math.max(this.engine.invulnTimer, 0.6);
       this.engine.paused = false;
     }
+    this.input.resetSmoothing();
     this.lastTime = performance.now();
   }
 

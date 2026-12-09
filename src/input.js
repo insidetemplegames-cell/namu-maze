@@ -17,9 +17,9 @@ export class InputManager {
     this.smoothY = 0;
 
     // チューニング値
-    this.deadzone = 0.08;
-    this.maxTiltDeg = 24;
-    this.smoothing = 0.22;
+    this.deadzone = 0.07;
+    this.maxTiltDeg = 30;
+    this.smoothing = 0.24;
 
     // キーボード状態
     this.keys = new Set();
@@ -61,6 +61,11 @@ export class InputManager {
     window.removeEventListener('deviceorientation', this._onOrientation, true);
     this.gyroActive = false;
     this.mode = 'keyboard';
+    this.smoothX = 0;
+    this.smoothY = 0;
+  }
+
+  resetSmoothing() {
     this.smoothX = 0;
     this.smoothY = 0;
   }
@@ -188,9 +193,11 @@ export class InputManager {
         return { x: 0, y: 0, source: 'gyro' };
       }
       const adj = Math.min(1, (mag - this.deadzone) / (1 - this.deadzone));
+      // 非線形カーブ：少しの傾きは繊細にゆっくり、大きく傾けると力強く速く転がる
+      const curved = Math.pow(adj, 1.45);
       return {
-        x: (this.smoothX / mag) * adj,
-        y: (this.smoothY / mag) * adj,
+        x: (this.smoothX / mag) * curved,
+        y: (this.smoothY / mag) * curved,
         source: 'gyro',
       };
     }

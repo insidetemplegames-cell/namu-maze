@@ -142,11 +142,14 @@ export class GameEngine {
       return;
     }
 
-    // 入力取得＆移動計算
+    // 入力取得＆移動計算（ジャイロは傾きの大きさに応じてより速く転がる）
     const vec = this.input.getVector();
-    const accel = 18.0;
-    const maxSpeed = 4.6;
-    const friction = 7.5;
+    const inputMag = Math.min(1, Math.hypot(vec.x, vec.y));
+    const isGyro = vec.source === 'gyro';
+
+    const accel = isGyro ? 28.0 : 18.0;
+    const maxSpeed = isGyro ? (1.2 + inputMag * 6.0) : 4.8;
+    const friction = isGyro ? 5.8 : 7.5;
 
     this.player.vx += vec.x * accel * clampedDt;
     this.player.vy += vec.y * accel * clampedDt;
