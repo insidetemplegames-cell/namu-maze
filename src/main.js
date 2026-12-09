@@ -26,6 +26,7 @@ class App {
     this.world = null;
     this.rafId = null;
     this.lastTime = 0;
+    this.pendingGyroAction = 'start'; // 'start' | 'toggle'
 
     this.dom = {
       titleOverlay: document.getElementById('title-overlay'),
@@ -96,7 +97,9 @@ class App {
       }
 
       if (!skipGuide) {
+        this.pendingGyroAction = 'start';
         this.dom.gyroGuideSkip.checked = false;
+        this.dom.titleOverlay.classList.add('hidden');
         this.dom.gyroGuideOverlay.classList.remove('hidden');
         return;
       }
@@ -120,7 +123,9 @@ class App {
       const res = await this.input.enableGyro();
       this.showToast(res.message, res.ok ? 'info' : 'warn');
       this.updateGyroButtons();
-      this.startGame(res.ok);
+      if (this.pendingGyroAction === 'start') {
+        this.startGame(res.ok);
+      }
     });
 
     this.dom.btnGyroToggle.addEventListener('click', async () => {
@@ -128,11 +133,24 @@ class App {
       if (this.input.gyroActive) {
         this.input.disableGyro();
         this.showToast('キーボード／タッチ操作に切替', 'info');
+        this.updateGyroButtons();
       } else {
+        let skipGuide = false;
+        try {
+          skipGuide = localStorage.getItem(GYRO_GUIDE_SKIP_KEY) === '1';
+        } catch {
+          skipGuide = false;
+        }
+        if (!skipGuide) {
+          this.pendingGyroAction = 'toggle';
+          this.dom.gyroGuideSkip.checked = false;
+          this.dom.gyroGuideOverlay.classList.remove('hidden');
+          return;
+        }
         const res = await this.input.enableGyro();
         this.showToast(res.message, res.ok ? 'info' : 'warn');
+        this.updateGyroButtons();
       }
-      this.updateGyroButtons();
     });
 
     this.dom.btnCalibrate.addEventListener('click', () => {

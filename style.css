@@ -436,6 +436,10 @@ input[type="text"], select {
 }
 
 /* ジャイロガイドモーダル */
+#gyro-guide-overlay {
+  z-index: 40;
+}
+
 .guide-card {
   max-width: 400px;
 }
