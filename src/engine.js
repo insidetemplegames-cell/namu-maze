@@ -39,6 +39,10 @@ export class GameEngine {
     this.isPurified = false; // 6文字揃いで画面が澄み渡る
 
     // 各種タイマー・演出状態
+    this.introDuration = 1.25;
+    this.introTimer = this.introDuration; // 開始時に右上からふよふよ降りてくる演出
+    this.pingTimer = 0;                   // 着地・面移動直後の現在地ガイド波紋
+    this.trail = [];                      // 魂の光の尾（トレイル）
     this.transitionTimer = 0;
     this.transitionDuration = 0.35;
     this.transitionLabel = '';
@@ -110,8 +114,22 @@ export class GameEngine {
     if (this.status !== 'playing' || this.paused) return;
 
     const clampedDt = Math.min(dt, 0.05);
+
+    // 開始時の降下演出中（着地してからタイマー開始）
+    if (this.introTimer > 0) {
+      this.introTimer = Math.max(0, this.introTimer - clampedDt);
+      this.player.vx = 0;
+      this.player.vy = 0;
+      if (this.introTimer === 0) {
+        this.pingTimer = 1.8;
+        this.sound.playFaceTransition();
+      }
+      return;
+    }
+
     this.elapsedTime += clampedDt;
 
+    if (this.pingTimer > 0) this.pingTimer = Math.max(0, this.pingTimer - clampedDt);
     if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - clampedDt);
     if (this.barrierCooldown > 0) this.barrierCooldown = Math.max(0, this.barrierCooldown - clampedDt);
     if (this.doorMsgCooldown > 0) this.doorMsgCooldown = Math.max(0, this.doorMsgCooldown - clampedDt);
@@ -176,6 +194,15 @@ export class GameEngine {
 
     // 位置更新と壁・扉衝突解決
     this.moveAndCollide(clampedDt);
+
+    // 魂の光の尾（トレイル）を更新
+    const lastT = this.trail[this.trail.length - 1];
+    if (!lastT || Math.hypot(this.player.x - lastT.x, this.player.y - lastT.y) > 0.07) {
+      this.trail.push({ x: this.player.x, y: this.player.y });
+      if (this.trail.length > 10) this.trail.shift();
+    } else if (speed < 0.15 && this.trail.length > 0) {
+      this.trail.shift();
+    }
 
     // 面別ギミック更新
     if (this.currentFaceId === 0) {
@@ -543,6 +570,8 @@ export class GameEngine {
     this.player.y = entry.y;
     this.player.vx = 0;
     this.player.vy = 0;
+    this.trail = [];
+    this.pingTimer = 1.4;
     this.invulnTimer = invulnSec;
     this.shakeTimer = 0.35;
     // エントリー地点が穴の上なら、離れるまで再ワープしない
@@ -703,6 +732,8 @@ export class GameEngine {
       this.player.vy = 0;
       this.faceEntryPos[targetFace.id] = { x: this.player.x, y: this.player.y };
       this.needLeaveHole = true;
+      this.trail = [];
+      this.pingTimer = 1.5;
       this.transitionTimer = this.transitionDuration;
       this.transitionLabel = '';
       this.stats.holeWarps++;
@@ -744,6 +775,8 @@ export class GameEngine {
         this.player.vy = 0;
         this.faceEntryPos[nextFace.id] = { x: this.player.x, y: this.player.y };
         this.needLeaveHole = false;
+        this.trail = [];
+        this.pingTimer = 1.4;
         this.transitionTimer = this.transitionDuration;
         this.transitionLabel = nextFace.name;
         this.stats.faceMoves++;

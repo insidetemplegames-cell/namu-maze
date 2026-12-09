@@ -164,8 +164,8 @@ export class GameRenderer {
       this.drawTokatsuEnemies(ctx, face, engine.isPurified, offsetX, offsetY, tileSize);
     }
 
-    // プレイヤー（魂の玉）
-    this.drawPlayer(ctx, engine, offsetX, offsetY, tileSize);
+    // プレイヤー（魂の玉：イントロ降下演出・光の尾・着地波紋付き）
+    this.drawPlayer(ctx, engine, offsetX, offsetY, tileSize, S);
 
     // 阿鼻地獄：視界制限マスク
     if (face.id === 5) {
@@ -565,28 +565,86 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  drawPlayer(ctx, engine, ox, oy, ts) {
+  drawPlayer(ctx, engine, ox, oy, ts, S) {
     const p = engine.player;
-    const cx = ox + p.x * ts;
-    const cy = oy + p.y * ts;
-    const r = p.radius * ts;
+    const targetX = ox + p.x * ts;
+    const targetY = oy + p.y * ts;
+    const baseR = p.radius * ts;
 
     ctx.save();
-    // 魂のオーラ
-    const aura = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 2.1);
-    aura.addColorStop(0, engine.isPurified ? 'rgba(254, 240, 138, 0.95)' : 'rgba(255, 255, 255, 0.9)');
-    aura.addColorStop(0.5, engine.isPurified ? 'rgba(251, 191, 36, 0.45)' : 'rgba(125, 211, 252, 0.45)');
-    aura.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 2.1, 0, Math.PI * 2);
-    ctx.fill();
 
-    // 本体
-    ctx.fillStyle = engine.isPurified ? '#fef9c3' : '#f8fafc';
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
+    // 1. 開始時の「右上からふよふよ地獄へ降りてくる」演出
+    if (engine.introTimer > 0) {
+      const progress = 1 - engine.introTimer / engine.introDuration; // 0..1
+      const ease = 1 - Math.pow(1 - progress, 2.2);
+      const startX = S + 18;
+      const startY = -18;
+
+      const wobble = Math.sin(progress * Math.PI * 3.5) * (1 - progress) * 40;
+      const curX = startX + (targetX - startX) * ease + wobble;
+      const curY = startY + (targetY - startY) * ease + Math.cos(progress * Math.PI * 2.5) * (1 - progress) * 14;
+      const r = baseR * (1 + (1 - ease) * 0.6);
+
+      // 着地予定地点の淡い目標リング
+      ctx.strokeStyle = `rgba(103, 232, 249, ${0.25 + progress * 0.55})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, baseR * (2.2 - ease * 0.9), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 降下中のふよふよ残像（視線を誘導）
+      for (let i = 1; i <= 5; i++) {
+        const tp = Math.max(0, progress - i * 0.045);
+        const te = 1 - Math.pow(1 - tp, 2.2);
+        const tw = Math.sin(tp * Math.PI * 3.5) * (1 - tp) * 40;
+        const tx = startX + (targetX - startX) * te + tw;
+        const ty = startY + (targetY - startY) * te + Math.cos(tp * Math.PI * 2.5) * (1 - tp) * 14;
+        ctx.fillStyle = `rgba(103, 232, 249, ${(1 - i / 6) * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(tx, ty, r * (1 - i * 0.14), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      this._drawSoulSprite(ctx, curX, curY, r, engine.isPurified);
+      ctx.restore();
+      return;
+    }
+
+    // 2. 魂の光の尾（トレイル）
+    if (engine.trail && engine.trail.length > 1) {
+      const n = engine.trail.length;
+      for (let i = 0; i < n; i++) {
+        const pt = engine.trail[i];
+        const ratio = (i + 1) / n;
+        const tx = ox + pt.x * ts;
+        const ty = oy + pt.y * ts;
+        ctx.fillStyle = engine.isPurified
+          ? `rgba(253, 224, 71, ${ratio * 0.32})`
+          : `rgba(56, 189, 248, ${ratio * 0.34})`;
+        ctx.beginPath();
+        ctx.arc(tx, ty, baseR * (0.35 + ratio * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 3. 着地・面移動直後の現在地ガイド波紋（収縮リング）
+    if (engine.pingTimer > 0) {
+      const cycle = (this.time * 1.9) % 1;
+      const alpha = Math.min(1, engine.pingTimer) * (1 - cycle * 0.85);
+      const ringR = baseR * (1.2 + (1 - cycle) * 2.8);
+      ctx.strokeStyle = engine.isPurified
+        ? `rgba(254, 240, 138, ${alpha * 0.85})`
+        : `rgba(103, 232, 249, ${alpha * 0.9})`;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(targetX, targetY, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 4. 自キャラ本体（亡者と明確に区別できる翡翠シアン／黄金の人魂）
+    this._drawSoulSprite(ctx, targetX, targetY, baseR, engine.isPurified);
 
     // 無敵・引力無効バリア表示
     if (engine.invulnTimer > 0) {
@@ -594,10 +652,50 @@ export class GameRenderer {
       ctx.strokeStyle = `rgba(56, 189, 248, ${blink})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+      ctx.arc(targetX, targetY, baseR * 1.65, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  _drawSoulSprite(ctx, cx, cy, r, isPurified) {
+    // 外側オーラ
+    const aura = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r * 2.4);
+    if (isPurified) {
+      aura.addColorStop(0, 'rgba(255, 251, 235, 0.98)');
+      aura.addColorStop(0.45, 'rgba(250, 204, 21, 0.65)');
+      aura.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    } else {
+      aura.addColorStop(0, 'rgba(224, 242, 254, 0.98)');
+      aura.addColorStop(0.45, 'rgba(34, 211, 238, 0.68)');
+      aura.addColorStop(1, 'rgba(14, 165, 233, 0)');
+    }
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ゆらめく人魂の上部炎
+    const sway = Math.sin(this.time * 7.5) * r * 0.25;
+    ctx.fillStyle = isPurified ? 'rgba(254, 240, 138, 0.9)' : 'rgba(103, 232, 249, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.68, cy - r * 0.1);
+    ctx.quadraticCurveTo(cx + sway, cy - r * 1.75, cx + r * 0.68, cy - r * 0.1);
+    ctx.closePath();
+    ctx.fill();
+
+    // コア本体
+    ctx.fillStyle = isPurified ? '#fffbeb' : '#ecfeff';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 明確な輪郭リング（亡者と一目で識別）
+    ctx.strokeStyle = isPurified ? '#facc15' : '#22d3ee';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.05, 0, Math.PI * 2);
+    ctx.stroke();
   }
 
   drawAbiDarkness(ctx, engine, ox, oy, ts, S) {
