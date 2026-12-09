@@ -697,7 +697,7 @@ export class GameEngine {
       this.faceEntryPos[targetFace.id] = { x: this.player.x, y: this.player.y };
       this.needLeaveHole = true;
       this.transitionTimer = this.transitionDuration;
-      this.transitionLabel = `穴を抜け ${targetFace.name} へ`;
+      this.transitionLabel = '';
       this.stats.holeWarps++;
       this.sound.playHoleWarp();
       this.showToast(`穴を抜け ${targetFace.name} へ移動した`, 3.5, 'key');
