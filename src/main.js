@@ -34,6 +34,7 @@ class App {
       gyroGuideSkip: document.getElementById('gyro-guide-skip'),
       btnGyroGuideOk: document.getElementById('btn-gyro-guide-ok'),
       settingsOverlay: document.getElementById('settings-overlay'),
+      settingsTime: document.getElementById('settings-time'),
       settingsSeed: document.getElementById('settings-seed'),
       settingsGoal: document.getElementById('settings-goal'),
       settingsKanjiRow: document.getElementById('settings-kanji-row'),
@@ -164,9 +165,9 @@ class App {
 
     this.dom.btnCalibrate.addEventListener('click', () => {
       if (this.input.calibrate()) {
-        this.showToast('ジャイロ基準点をキャリブレーションしました', 'info');
+        this.showToast('現在の傾きを基準としました', 'info');
       } else {
-        this.showToast('ジャイロ有効時に基準点を調整できます', 'warn');
+        this.showToast('ジャイロ操作がONのときに現在の傾きを基準にできます', 'warn');
       }
     });
 
@@ -319,6 +320,7 @@ class App {
     this.engine.paused = true;
     const state = this.engine.getHUDState();
 
+    this.dom.settingsTime.textContent = formatTime(state.elapsedTime);
     this.dom.settingsSeed.textContent = `${this.world.seedString}（${this.world.difficulty.label}）`;
     this.dom.settingsGoal.textContent = state.isPurified
       ? (state.discoveredTempleFaceName ? `${state.discoveredTempleFaceName}のお堂へ` : 'お堂を探し出す')
