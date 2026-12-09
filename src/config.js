@@ -120,7 +120,7 @@ export const KEY_DEFS = [
 export const DIFFICULTIES = {
   easy: {
     id: 'easy',
-    label: '初級（浅層）',
+    label: '初級',
     baseSize: 11,
     kyokanSize: 13,
     daikyokanSize: 17,
@@ -137,7 +137,7 @@ export const DIFFICULTIES = {
   },
   normal: {
     id: 'normal',
-    label: '中級（深層）',
+    label: '中級',
     baseSize: 13,
     kyokanSize: 17,
     daikyokanSize: 21,
@@ -154,7 +154,7 @@ export const DIFFICULTIES = {
   },
   hard: {
     id: 'hard',
-    label: '上級（無間）',
+    label: '上級',
     baseSize: 15,
     kyokanSize: 19,
     daikyokanSize: 23,

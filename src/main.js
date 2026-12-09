@@ -1,15 +1,15 @@
-import { KANJI_LIST, DIFFICULTIES } from './config.js?v=9';
-import { generateWorld } from './generator.js?v=9';
-import { InputManager } from './input.js?v=9';
-import { SoundEngine } from './audio.js?v=9';
-import { GameEngine } from './engine.js?v=9';
-import { GameRenderer } from './renderer.js?v=9';
+import { KANJI_LIST, DIFFICULTIES } from './config.js?v=10';
+import { generateWorld } from './generator.js?v=10';
+import { InputManager } from './input.js?v=10';
+import { SoundEngine } from './audio.js?v=10';
+import { GameEngine } from './engine.js?v=10';
+import { GameRenderer } from './renderer.js?v=10';
 import {
   getBestRecord,
   saveClearRecord,
   listRecentRecords,
   formatTime,
-} from './storage.js?v=9';
+} from './storage.js?v=10';
 
 const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
 const GYRO_GUIDE_SKIP_KEY = 'namu_maze_skip_gyro_guide_v1';
