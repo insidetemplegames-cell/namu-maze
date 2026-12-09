@@ -1,15 +1,15 @@
-import { KANJI_LIST, DIFFICULTIES } from './config.js?v=6';
-import { generateWorld } from './generator.js?v=6';
-import { InputManager } from './input.js?v=6';
-import { SoundEngine } from './audio.js?v=6';
-import { GameEngine } from './engine.js?v=6';
-import { GameRenderer } from './renderer.js?v=6';
+import { KANJI_LIST, DIFFICULTIES } from './config.js?v=7';
+import { generateWorld } from './generator.js?v=7';
+import { InputManager } from './input.js?v=7';
+import { SoundEngine } from './audio.js?v=7';
+import { GameEngine } from './engine.js?v=7';
+import { GameRenderer } from './renderer.js?v=7';
 import {
   getBestRecord,
   saveClearRecord,
   listRecentRecords,
   formatTime,
-} from './storage.js?v=6';
+} from './storage.js?v=7';
 
 const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
 const GYRO_GUIDE_SKIP_KEY = 'namu_maze_skip_gyro_guide_v1';
@@ -271,7 +271,7 @@ class App {
     this.world = generateWorld(seed, diffId);
     this.engine = new GameEngine(this.world, this.input, this.sound, {
       onHUDUpdate: (state) => this.updateHUD(state),
-      onToast: (text, tone) => this.showToast(text, tone),
+      onToast: (text, tone, durationMs) => this.showToast(text, tone, durationMs),
       onClear: (res) => this.handleClear(res),
     });
 
@@ -415,14 +415,14 @@ class App {
     }
   }
 
-  showToast(text, tone = 'info') {
+  showToast(text, tone = 'info', durationMs = 2800) {
     const el = this.dom.toastEl;
     el.textContent = text;
     el.className = `game-toast show tone-${tone}`;
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => {
       el.classList.remove('show');
-    }, 2800);
+    }, durationMs);
   }
 
   handleClear(res) {

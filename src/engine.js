@@ -77,7 +77,7 @@ export class GameEngine {
   showToast(text, duration = 2.4, tone = 'info') {
     this.toast = { text, timer: duration, maxTimer: duration, tone };
     if (this.callbacks.onToast) {
-      this.callbacks.onToast(text, tone);
+      this.callbacks.onToast(text, tone, Math.round(duration * 1000));
     }
   }
 
@@ -700,6 +700,7 @@ export class GameEngine {
       this.transitionLabel = `穴を抜け ${targetFace.name} へ`;
       this.stats.holeWarps++;
       this.sound.playHoleWarp();
+      this.showToast(`穴を抜け ${targetFace.name} へ移動した`, 3.5, 'key');
       this.notifyHUD();
     }
   }
