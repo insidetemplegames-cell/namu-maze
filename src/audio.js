@@ -6,6 +6,46 @@ export class SoundEngine {
     this.muted = false;
     this.bgm = null;
     this.bgmEnabled = false;
+    this.isPageActive = true;
+    this._bindLifecycleEvents();
+  }
+
+  _bindLifecycleEvents() {
+    const suspendAll = () => {
+      this.isPageActive = false;
+      if (this.bgm && !this.bgm.paused) {
+        this.bgm.pause();
+      }
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    };
+
+    const resumeAll = () => {
+      if (document.hidden) return;
+      this.isPageActive = true;
+      if (this.ctx && this.ctx.state === 'suspended' && !this.muted) {
+        this.ctx.resume().catch(() => {});
+      }
+      if (this.bgm && this.bgmEnabled && !this.muted && this.bgm.paused) {
+        this.bgm.play().catch(() => {});
+      }
+    };
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        suspendAll();
+      } else {
+        resumeAll();
+      }
+    });
+
+    // LINE内蔵ブラウザ・iOS SafariのWebView対策（タブ閉じ・アプリ切替）
+    window.addEventListener('pagehide', suspendAll);
+    window.addEventListener('beforeunload', suspendAll);
+    window.addEventListener('blur', suspendAll);
+    window.addEventListener('focus', resumeAll);
+    window.addEventListener('pageshow', resumeAll);
   }
 
   _ensureBgm() {
