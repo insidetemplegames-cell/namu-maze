@@ -159,9 +159,9 @@ export class GameRenderer {
       this.drawTemptresses(ctx, engine, face, offsetX, offsetY, tileSize);
     }
 
-    // 等活地獄：徘徊する亡者
+    // 等活地獄：徘徊する亡者（6文字揃い後は追尾モード）
     if (face.id === 0) {
-      this.drawTokatsuEnemies(ctx, face, offsetX, offsetY, tileSize);
+      this.drawTokatsuEnemies(ctx, face, engine.isPurified, offsetX, offsetY, tileSize);
     }
 
     // プレイヤー（魂の玉）
@@ -461,7 +461,7 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  drawTokatsuEnemies(ctx, face, ox, oy, ts) {
+  drawTokatsuEnemies(ctx, face, isChaseMode, ox, oy, ts) {
     ctx.save();
     for (const e of face.enemies) {
       if (!e.alive) continue;
@@ -469,25 +469,31 @@ export class GameRenderer {
       const cy = oy + e.y * ts + Math.sin(e.phase) * 2;
       const r = ts * 0.28;
 
-      const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * 1.6);
-      grad.addColorStop(0, 'rgba(186, 230, 253, 0.9)');
-      grad.addColorStop(0.55, 'rgba(244, 63, 94, 0.55)');
-      grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      const grad = ctx.createRadialGradient(cx, cy, 1, cx, cy, r * (isChaseMode ? 1.9 : 1.6));
+      if (isChaseMode) {
+        grad.addColorStop(0, 'rgba(254, 202, 202, 0.95)');
+        grad.addColorStop(0.55, 'rgba(220, 38, 38, 0.72)');
+        grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      } else {
+        grad.addColorStop(0, 'rgba(186, 230, 253, 0.9)');
+        grad.addColorStop(0.55, 'rgba(244, 63, 94, 0.55)');
+        grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+      }
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.6, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * (isChaseMode ? 1.9 : 1.6), 0, Math.PI * 2);
       ctx.fill();
 
       // 亡者の顔シルエット
-      ctx.fillStyle = '#e2e8f0';
+      ctx.fillStyle = isChaseMode ? '#fecaca' : '#e2e8f0';
       ctx.beginPath();
       ctx.arc(cx, cy, r * 0.72, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = isChaseMode ? '#991b1b' : '#0f172a';
       ctx.beginPath();
-      ctx.arc(cx - r * 0.24, cy - r * 0.1, r * 0.14, 0, Math.PI * 2);
-      ctx.arc(cx + r * 0.24, cy - r * 0.1, r * 0.14, 0, Math.PI * 2);
+      ctx.arc(cx - r * 0.24, cy - r * 0.1, r * 0.15, 0, Math.PI * 2);
+      ctx.arc(cx + r * 0.24, cy - r * 0.1, r * 0.15, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

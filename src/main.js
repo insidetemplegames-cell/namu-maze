@@ -33,6 +33,16 @@ class App {
       gyroGuideOverlay: document.getElementById('gyro-guide-overlay'),
       gyroGuideSkip: document.getElementById('gyro-guide-skip'),
       btnGyroGuideOk: document.getElementById('btn-gyro-guide-ok'),
+      settingsOverlay: document.getElementById('settings-overlay'),
+      settingsSeed: document.getElementById('settings-seed'),
+      settingsGoal: document.getElementById('settings-goal'),
+      settingsKanjiRow: document.getElementById('settings-kanji-row'),
+      settingsTemple: document.getElementById('settings-temple'),
+      btnSettingsResume: document.getElementById('btn-settings-resume'),
+      btnSettingsTitle: document.getElementById('btn-settings-title'),
+      confirmRetryOverlay: document.getElementById('confirm-retry-overlay'),
+      btnConfirmRetryCancel: document.getElementById('btn-confirm-retry-cancel'),
+      btnConfirmRetryOk: document.getElementById('btn-confirm-retry-ok'),
       clearOverlay: document.getElementById('clear-overlay'),
       seedInput: document.getElementById('seed-input'),
       randomSeedBtn: document.getElementById('random-seed-btn'),
@@ -50,7 +60,6 @@ class App {
       hudKanjiRow: document.getElementById('hud-kanji-row'),
       hudTempleMemo: document.getElementById('hud-temple-memo'),
       hudKeysRow: document.getElementById('hud-keys-row'),
-      hudGimmickInfo: document.getElementById('hud-gimmick-info'),
       toastEl: document.getElementById('game-toast'),
 
       btnGyroToggle: document.getElementById('btn-gyro-toggle'),
@@ -168,6 +177,16 @@ class App {
     });
 
     this.dom.btnMenu.addEventListener('click', () => {
+      if (!this.engine || this.engine.status !== 'playing') return;
+      this.openSettingsModal();
+    });
+
+    this.dom.btnSettingsResume.addEventListener('click', () => {
+      this.closeSettingsModal();
+    });
+
+    this.dom.btnSettingsTitle.addEventListener('click', () => {
+      this.closeSettingsModal();
       this.stopLoop();
       this.dom.clearOverlay.classList.add('hidden');
       this.dom.titleOverlay.classList.remove('hidden');
@@ -175,7 +194,17 @@ class App {
     });
 
     this.dom.btnRetry.addEventListener('click', () => {
+      this.dom.confirmRetryOverlay.classList.remove('hidden');
+    });
+
+    this.dom.btnConfirmRetryCancel.addEventListener('click', () => {
+      this.dom.confirmRetryOverlay.classList.add('hidden');
+    });
+
+    this.dom.btnConfirmRetryOk.addEventListener('click', () => {
       this.sound.unlock();
+      this.dom.confirmRetryOverlay.classList.add('hidden');
+      this.dom.settingsOverlay.classList.add('hidden');
       this.startGame(this.input.gyroActive);
     });
 
@@ -249,6 +278,8 @@ class App {
     this.dom.hudBest.textContent = best ? formatTime(best.bestTimeSec) : '--:--.--';
 
     this.dom.titleOverlay.classList.add('hidden');
+    this.dom.settingsOverlay.classList.add('hidden');
+    this.dom.confirmRetryOverlay.classList.add('hidden');
     this.dom.clearOverlay.classList.add('hidden');
     this.updateGyroButtons();
 
@@ -283,26 +314,44 @@ class App {
     }
   }
 
+  openSettingsModal() {
+    if (!this.engine) return;
+    this.engine.paused = true;
+    const state = this.engine.getHUDState();
+
+    this.dom.settingsSeed.textContent = `${this.world.seedString}（${this.world.difficulty.label}）`;
+    this.dom.settingsGoal.textContent = state.isPurified
+      ? (state.discoveredTempleFaceName ? `${state.discoveredTempleFaceName}のお堂へ` : 'お堂を探し出す')
+      : `六つの印を集める（${state.collectedKanji.length}/6）`;
+
+    this.dom.settingsKanjiRow.innerHTML = '';
+    for (const ch of KANJI_LIST) {
+      const span = document.createElement('span');
+      const got = state.collectedKanji.includes(ch);
+      span.className = `kanji-slot ${got ? 'lit' : ''} ${state.isPurified ? 'purified' : ''}`;
+      span.textContent = ch;
+      this.dom.settingsKanjiRow.appendChild(span);
+    }
+
+    this.dom.settingsTemple.textContent = state.discoveredTempleFaceName
+      ? `済（${state.discoveredTempleFaceName}）`
+      : '未';
+
+    this.dom.settingsOverlay.classList.remove('hidden');
+  }
+
+  closeSettingsModal() {
+    this.dom.confirmRetryOverlay.classList.add('hidden');
+    this.dom.settingsOverlay.classList.add('hidden');
+    if (this.engine) {
+      this.engine.paused = false;
+    }
+    this.lastTime = performance.now();
+  }
+
   updateFastHUD() {
     if (!this.engine) return;
     this.dom.hudTimer.textContent = formatTime(this.engine.elapsedTime);
-
-    const fId = this.engine.currentFaceId;
-    if (fId === 0) {
-      this.dom.hudGimmickInfo.textContent = `風まであと ${Math.ceil(this.engine.windTimer)}秒`;
-    } else if (fId === 1) {
-      this.dom.hudGimmickInfo.textContent = '一本綱渡り：踏み外し注意';
-    } else if (fId === 2) {
-      this.dom.hudGimmickInfo.textContent = this.engine.invulnTimer > 0
-        ? `引力無効・無敵: ${this.engine.invulnTimer.toFixed(1)}秒`
-        : '美男美女の引力に注意';
-    } else if (fId === 3) {
-      this.dom.hudGimmickInfo.textContent = this.world.isDaikyokan ? '大叫喚：長大な迷宮' : '叫喚：長い迷宮';
-    } else if (fId === 4) {
-      this.dom.hudGimmickInfo.textContent = this.world.isDaishonetsu ? '大焦熱：狭路＆溶岩拡大' : '溶岩接触で入口復帰';
-    } else if (fId === 5) {
-      this.dom.hudGimmickInfo.textContent = '無間闇：視界制限＋迷いの環';
-    }
   }
 
   updateHUD(state) {
@@ -330,12 +379,12 @@ class App {
       this.dom.hudKanjiRow.appendChild(span);
     }
 
-    // お堂メモ
+    // お堂発見状況
     if (state.discoveredTempleFaceName) {
-      this.dom.hudTempleMemo.textContent = `お堂メモ: ${state.discoveredTempleFaceName}${state.isPurified ? '（封印解除！）' : '（封印中）'}`;
+      this.dom.hudTempleMemo.textContent = `お堂発見状況：済（${state.discoveredTempleFaceName}）`;
       this.dom.hudTempleMemo.className = `temple-memo ${state.isPurified ? 'unlocked' : 'found'}`;
     } else {
-      this.dom.hudTempleMemo.textContent = state.isPurified ? 'お堂メモ: 未発見（探せ！）' : 'お堂メモ: 未発見';
+      this.dom.hudTempleMemo.textContent = 'お堂発見状況：未';
       this.dom.hudTempleMemo.className = 'temple-memo';
     }
 

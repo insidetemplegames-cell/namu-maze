@@ -99,7 +99,7 @@ export const HELL_FACES = [
     id: 5,
     baseName: '阿鼻地獄',
     kanji: '仏',
-    desc: '周囲以外が見えぬ無間闇。外れ道には迷いの環が潜む。',
+    desc: '光すら届かない闇の迷宮。',
     palette: {
       bg: '#050608',
       wall: '#1c222b',

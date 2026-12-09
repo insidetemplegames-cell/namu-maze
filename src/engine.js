@@ -9,6 +9,7 @@ export class GameEngine {
     this.callbacks = callbacks;
 
     this.status = 'playing'; // 'playing' | 'cleared'
+    this.paused = false;
     this.elapsedTime = 0;
 
     this.currentFaceId = world.start.faceId;
@@ -106,7 +107,7 @@ export class GameEngine {
   }
 
   update(dt) {
-    if (this.status !== 'playing') return;
+    if (this.status !== 'playing' || this.paused) return;
 
     const clampedDt = Math.min(dt, 0.05);
     this.elapsedTime += clampedDt;
@@ -318,34 +319,109 @@ export class GameEngine {
     return { x: 1.5, y: 1.5 };
   }
 
+  // 6つの印が揃った瞬間：等活地獄の亡者が増員され、プレイヤーを追尾するようになる
+  awakenTokatsuEnemies() {
+    const f0 = this.world.faces[0];
+    const extraCount = 4;
+    const candidates = [];
+    for (let y = 1; y < f0.size - 1; y++) {
+      for (let x = 1; x < f0.size - 1; x++) {
+        if (f0.grid[y][x] !== TILE.FLOOR) continue;
+        if (this.currentFaceId === 0 && Math.hypot(x + 0.5 - this.player.x, y + 0.5 - this.player.y) < 3.0) {
+          continue;
+        }
+        candidates.push({ x: x + 0.5, y: y + 0.5 });
+      }
+    }
+
+    for (let i = 0; i < extraCount && candidates.length > 0; i++) {
+      const idx = Math.floor(Math.random() * candidates.length);
+      const pos = candidates.splice(idx, 1)[0];
+      f0.enemies.push({
+        id: f0.enemies.length,
+        homeX: pos.x,
+        homeY: pos.y,
+        x: pos.x,
+        y: pos.y,
+        vx: 0,
+        vy: 0,
+        dirTimer: 0.4,
+        alive: true,
+        respawnPending: false,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // 消えていた亡者も安全距離外で復活
+    for (const e of f0.enemies) {
+      if (!e.alive) {
+        if (this.currentFaceId === 0 && Math.hypot(e.homeX - this.player.x, e.homeY - this.player.y) < 2.6) {
+          const alt = this.findSafeRespawnNear(f0, this.player.x, this.player.y, 2.8);
+          e.x = alt.x;
+          e.y = alt.y;
+        } else {
+          e.x = e.homeX;
+          e.y = e.homeY;
+        }
+        e.alive = true;
+      }
+    }
+  }
+
   updateTokatsuEnemies(dt) {
     const face = this.world.faces[0];
-    const speed = this.world.difficulty.deadSpeed;
+    const baseSpeed = this.world.difficulty.deadSpeed;
+    const chaseMode = this.isPurified;
+    const speed = chaseMode ? baseSpeed * 1.15 : baseSpeed;
 
     for (const e of face.enemies) {
       if (!e.alive) continue;
-      e.phase += dt * 3.5;
-      e.dirTimer -= dt;
+      e.phase += dt * (chaseMode ? 5.2 : 3.5);
 
-      if (e.dirTimer <= 0) {
-        e.dirTimer = 0.8 + Math.random() * 1.4;
-        const angle = Math.random() * Math.PI * 2;
-        e.vx = Math.cos(angle) * speed;
-        e.vy = Math.sin(angle) * speed;
-      }
+      if (chaseMode) {
+        // 6つの印が揃った後はプレイヤーへ向かって追尾する
+        const toPx = this.player.x - e.x;
+        const toPy = this.player.y - e.y;
+        const toDist = Math.hypot(toPx, toPy) || 0.001;
+        e.vx = (toPx / toDist) * speed;
+        e.vy = (toPy / toDist) * speed;
 
-      const nx = e.x + e.vx * dt;
-      const ny = e.y + e.vy * dt;
-      const cx = Math.floor(nx);
-      const cy = Math.floor(ny);
+        // X・Y軸を個別に移動して壁沿いに回り込めるようにする
+        const tryX = e.x + e.vx * dt;
+        const cxX = Math.floor(tryX);
+        const cyX = Math.floor(e.y);
+        if (cxX > 0 && cyX > 0 && cxX < face.size - 1 && cyX < face.size - 1 && face.grid[cyX][cxX] === TILE.FLOOR) {
+          e.x = tryX;
+        }
 
-      if (cx > 0 && cy > 0 && cx < face.size - 1 && cy < face.size - 1 && face.grid[cy][cx] === TILE.FLOOR) {
-        e.x = nx;
-        e.y = ny;
+        const tryY = e.y + e.vy * dt;
+        const cxY = Math.floor(e.x);
+        const cyY = Math.floor(tryY);
+        if (cxY > 0 && cyY > 0 && cxY < face.size - 1 && cyY < face.size - 1 && face.grid[cyY][cxY] === TILE.FLOOR) {
+          e.y = tryY;
+        }
       } else {
-        e.vx = -e.vx;
-        e.vy = -e.vy;
-        e.dirTimer = 0.25;
+        e.dirTimer -= dt;
+        if (e.dirTimer <= 0) {
+          e.dirTimer = 0.8 + Math.random() * 1.4;
+          const angle = Math.random() * Math.PI * 2;
+          e.vx = Math.cos(angle) * speed;
+          e.vy = Math.sin(angle) * speed;
+        }
+
+        const nx = e.x + e.vx * dt;
+        const ny = e.y + e.vy * dt;
+        const cx = Math.floor(nx);
+        const cy = Math.floor(ny);
+
+        if (cx > 0 && cy > 0 && cx < face.size - 1 && cy < face.size - 1 && face.grid[cy][cx] === TILE.FLOOR) {
+          e.x = nx;
+          e.y = ny;
+        } else {
+          e.vx = -e.vx;
+          e.vy = -e.vy;
+          e.dirTimer = 0.25;
+        }
       }
 
       // プレイヤー接触：ノックバック＋亡者は一時消滅（通行止め防止）
@@ -504,6 +580,7 @@ export class GameEngine {
         if (this.collectedKanji.size === KANJI_LIST.length) {
           // 6文字すべて揃った瞬間！
           this.isPurified = true;
+          this.awakenTokatsuEnemies();
           this.sound.playAllSixComplete();
           this.kanjiFlash = {
             text: '南無阿弥陀仏',

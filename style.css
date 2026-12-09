@@ -246,19 +246,22 @@ html, body {
 .hud-bottom {
   display: flex;
   gap: 6px;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .ctrl-btn {
-  flex: 1;
-  padding: 8px 4px;
+  padding: 8px 16px;
   border-radius: 9px;
   border: 1px solid var(--border-subtle);
   background: var(--panel-bg);
   color: var(--text-main);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.ctrl-btn-settings {
+  min-width: 108px;
 }
 
 .ctrl-btn:active {
@@ -433,6 +436,65 @@ input[type="text"], select {
 .records-list li.muted {
   color: var(--text-muted);
   cursor: default;
+}
+
+/* 設定・確認モーダル */
+#settings-overlay {
+  z-index: 30;
+}
+
+#confirm-retry-overlay {
+  z-index: 50;
+}
+
+.settings-card, .confirm-card {
+  max-width: 420px;
+}
+
+.settings-section {
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.settings-label {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.settings-value {
+  color: #f8fafc;
+  font-weight: 600;
+  text-align: right;
+}
+
+.settings-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.danger-btn {
+  border-color: rgba(251, 113, 133, 0.5);
+  color: #fecdd3;
+}
+
+.confirm-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 /* ジャイロガイドモーダル */

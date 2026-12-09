@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>地獄巡り — 六道キューブ迷宮</title>
-  <link rel="stylesheet" href="./style.css?v=2" />
+  <link rel="stylesheet" href="./style.css?v=3" />
 </head>
 <body>
   <div id="app">
@@ -36,12 +36,11 @@
           <span class="kanji-slot">陀</span>
           <span class="kanji-slot">仏</span>
         </div>
-        <div id="hud-temple-memo" class="temple-memo">お堂メモ: 未発見</div>
+        <div id="hud-temple-memo" class="temple-memo">お堂発見状況：未</div>
       </div>
 
       <div class="hud-row hud-row-sub">
         <div id="hud-keys-row" class="keys-row"><span class="muted-key">鍵なし</span></div>
-        <div id="hud-gimmick-info" class="gimmick-info">風まであと 30秒</div>
       </div>
     </header>
 
@@ -53,11 +52,7 @@
 
     <!-- 下部コントロールバー -->
     <footer class="hud-bottom">
-      <button id="btn-gyro-toggle" class="ctrl-btn">⌨️ キー/タッチ</button>
-      <button id="btn-calibrate" class="ctrl-btn">🎯 基準点</button>
-      <button id="btn-mute" class="ctrl-btn">🔊 音あり</button>
-      <button id="btn-retry" class="ctrl-btn">↻ 再挑戦</button>
-      <button id="btn-menu" class="ctrl-btn">☰ 設定</button>
+      <button id="btn-menu" class="ctrl-btn ctrl-btn-settings">☰ 設定</button>
     </footer>
 
     <!-- タイトル / シード設定モーダル -->
@@ -114,7 +109,7 @@
         <h2>基準点ボタンについて</h2>
         <p class="guide-text">
           スマホを傾けて魂を操作します。<br />
-          持ちやすい角度に構えた状態で、画面下部の <strong>「🎯 基準点」</strong> ボタンを押すと、その角度がニュートラル（静止位置）に設定されます。<br />
+          持ちやすい角度に構えた状態で、画面下部の <strong>「☰ 設定」</strong> 内にある <strong>「🎯 基準点」</strong> ボタンを押すと、その角度がニュートラル（静止位置）に設定されます。<br />
           姿勢を変えたときや操作しづらいと感じたときは、いつでも押し直せます。
         </p>
         <label class="checkbox-row">
@@ -123,6 +118,59 @@
         </label>
         <div class="action-buttons">
           <button id="btn-gyro-guide-ok" class="primary-btn gyro-btn">OK（ゲーム開始）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ポーズ＆設定モーダル -->
+    <div id="settings-overlay" class="overlay hidden">
+      <div class="modal-card settings-card">
+        <div class="title-emblem">一時停止</div>
+        <h2>設定・状況</h2>
+
+        <div class="settings-section">
+          <div class="settings-row">
+            <span class="settings-label">現在のシード値</span>
+            <span id="settings-seed" class="settings-value">-</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">目的</span>
+            <span id="settings-goal" class="settings-value">-</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">六つの印</span>
+            <div id="settings-kanji-row" class="kanji-row"></div>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">お堂発見状況</span>
+            <span id="settings-temple" class="settings-value">未</span>
+          </div>
+        </div>
+
+        <div class="settings-actions">
+          <button id="btn-mute" class="secondary-btn">🔊 音あり</button>
+          <button id="btn-gyro-toggle" class="secondary-btn">⌨️ キー/タッチ</button>
+          <button id="btn-calibrate" class="secondary-btn">🎯 基準点を調整</button>
+          <button id="btn-retry" class="secondary-btn danger-btn">↻ 再挑戦</button>
+        </div>
+
+        <div class="action-buttons" style="margin-top: 12px; margin-bottom: 0;">
+          <button id="btn-settings-resume" class="primary-btn gyro-btn">▶ ゲームに戻る</button>
+          <button id="btn-settings-title" class="secondary-btn">タイトルへ戻る</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 再挑戦確認モーダル -->
+    <div id="confirm-retry-overlay" class="overlay hidden">
+      <div class="modal-card confirm-card">
+        <h2>再挑戦の確認</h2>
+        <p class="guide-text" style="text-align: center;">
+          現在の進行をリセットして、同じシードで最初からやり直しますか？
+        </p>
+        <div class="confirm-buttons">
+          <button id="btn-confirm-retry-cancel" class="secondary-btn">キャンセル</button>
+          <button id="btn-confirm-retry-ok" class="primary-btn">やり直す</button>
         </div>
       </div>
     </div>
@@ -146,6 +194,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=2"></script>
+  <script type="module" src="./src/main.js?v=3"></script>
 </body>
 </html>
