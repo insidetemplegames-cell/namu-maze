@@ -4,17 +4,24 @@ export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
-    this.bgm = null;
+    this.bgmBuffer = null;
+    this.bgmLoading = false;
+    this.bgmSource = null;
+    this.bgmGain = null;
     this.bgmEnabled = false;
     this.isPageActive = true;
+    this.deadmanTimer = null;
     this._bindLifecycleEvents();
   }
 
   _bindLifecycleEvents() {
     const suspendAll = () => {
       this.isPageActive = false;
-      if (this.bgm && !this.bgm.paused) {
-        this.bgm.pause();
+      this._stopDeadmanSwitch();
+      if (this.bgmGain && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.bgmGain.gain.cancelScheduledValues(now);
+        this.bgmGain.gain.setValueAtTime(0, now);
       }
       if (this.ctx && this.ctx.state === 'running') {
         this.ctx.suspend().catch(() => {});
@@ -27,8 +34,8 @@ export class SoundEngine {
       if (this.ctx && this.ctx.state === 'suspended' && !this.muted) {
         this.ctx.resume().catch(() => {});
       }
-      if (this.bgm && this.bgmEnabled && !this.muted && this.bgm.paused) {
-        this.bgm.play().catch(() => {});
+      if (this.bgmEnabled && !this.muted) {
+        this._ensureBgmPlaying();
       }
     };
 
@@ -40,7 +47,9 @@ export class SoundEngine {
       }
     });
 
-    // LINE内蔵ブラウザ・iOS SafariのWebView対策（タブ閉じ・アプリ切替）
+    // LINE内蔵ブラウザ・iOS SafariのWebView対策（タブ閉じ・アプリ切替・凍結）
+    document.addEventListener('freeze', suspendAll);
+    document.addEventListener('resume', resumeAll);
     window.addEventListener('pagehide', suspendAll);
     window.addEventListener('beforeunload', suspendAll);
     window.addEventListener('blur', suspendAll);
@@ -48,23 +57,110 @@ export class SoundEngine {
     window.addEventListener('pageshow', resumeAll);
   }
 
-  _ensureBgm() {
-    if (!this.bgm) {
-      this.bgm = new Audio(encodeURI('./地獄のビート.mp3'));
-      this.bgm.loop = true;
-      this.bgm.volume = 0.45;
-      this.bgm.preload = 'auto';
+  _startDeadmanSwitch() {
+    this._stopDeadmanSwitch();
+    const keepAlive = () => {
+      if (!this.ctx || !this.bgmGain || !this.bgmEnabled || this.muted || !this.isPageActive || document.hidden) {
+        return;
+      }
+      const now = this.ctx.currentTime;
+      const targetVol = 0.45;
+      // 0.3秒ごとに「1.2秒後に自動消音」を上書きし続ける。
+      // LINE内蔵ブラウザ等でJSが強制凍結されると上書きが止まり、約1秒後に確実に無音になる。
+      this.bgmGain.gain.cancelScheduledValues(now);
+      this.bgmGain.gain.setValueAtTime(targetVol, now);
+      this.bgmGain.gain.setValueAtTime(targetVol, now + 0.85);
+      this.bgmGain.gain.linearRampToValueAtTime(0.0001, now + 1.2);
+    };
+    keepAlive();
+    this.deadmanTimer = setInterval(keepAlive, 300);
+  }
+
+  _stopDeadmanSwitch() {
+    if (this.deadmanTimer) {
+      clearInterval(this.deadmanTimer);
+      this.deadmanTimer = null;
     }
-    return this.bgm;
+  }
+
+  async _loadBgmBuffer() {
+    if (this.bgmBuffer || this.bgmLoading) return;
+    this.bgmLoading = true;
+    try {
+      this.unlock();
+      if (!this.ctx) return;
+      const res = await fetch(encodeURI('./地獄のビート.mp3'));
+      const arr = await res.arrayBuffer();
+      this.bgmBuffer = await this.ctx.decodeAudioData(arr);
+      if (this.bgmEnabled && !this.muted && this.isPageActive && !document.hidden) {
+        this._startBgmNode();
+      }
+    } catch {
+      // デコード失敗時は無視
+    } finally {
+      this.bgmLoading = false;
+    }
+  }
+
+  _startBgmNode() {
+    if (!this.ctx || !this.bgmBuffer) return;
+    if (this.bgmSource) {
+      this._startDeadmanSwitch();
+      return;
+    }
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.bgmBuffer;
+    source.loop = true;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.45, this.ctx.currentTime);
+
+    source.connect(gain);
+    gain.connect(this.ctx.destination);
+    source.start(0);
+
+    this.bgmSource = source;
+    this.bgmGain = gain;
+    this._startDeadmanSwitch();
+  }
+
+  _stopBgmNode() {
+    this._stopDeadmanSwitch();
+    if (this.bgmSource) {
+      try {
+        this.bgmSource.stop();
+        this.bgmSource.disconnect();
+      } catch {
+        // すでに停止済み
+      }
+      this.bgmSource = null;
+    }
+    if (this.bgmGain) {
+      try {
+        this.bgmGain.disconnect();
+      } catch {
+        // 無視
+      }
+      this.bgmGain = null;
+    }
+  }
+
+  _ensureBgmPlaying() {
+    if (!this.bgmEnabled || this.muted || !this.isPageActive || document.hidden) return;
+    this.unlock();
+    if (this.bgmBuffer) {
+      this._startBgmNode();
+    } else {
+      this._loadBgmBuffer();
+    }
   }
 
   setBgmEnabled(enabled) {
     this.bgmEnabled = !!enabled;
-    const bgm = this._ensureBgm();
     if (this.bgmEnabled && !this.muted) {
-      bgm.play().catch(() => {});
+      this._ensureBgmPlaying();
     } else {
-      bgm.pause();
+      this._stopBgmNode();
     }
   }
 
@@ -75,22 +171,17 @@ export class SoundEngine {
         this.ctx = new AudioCtx();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state === 'suspended' && !this.muted && this.isPageActive) {
       this.ctx.resume().catch(() => {});
-    }
-    if (this.bgmEnabled && !this.muted && this.bgm && this.bgm.paused) {
-      this.bgm.play().catch(() => {});
     }
   }
 
   toggleMute() {
     this.muted = !this.muted;
-    if (this.bgm) {
-      if (this.muted) {
-        this.bgm.pause();
-      } else if (this.bgmEnabled) {
-        this.bgm.play().catch(() => {});
-      }
+    if (this.muted) {
+      this._stopBgmNode();
+    } else if (this.bgmEnabled) {
+      this._ensureBgmPlaying();
     }
     return this.muted;
   }
