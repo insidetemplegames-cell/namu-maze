@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>地獄巡り — 六道キューブ迷宮</title>
-  <link rel="stylesheet" href="./style.css?v=10" />
+  <link rel="stylesheet" href="./style.css?v=11" />
 </head>
 <body>
   <div id="app">
@@ -54,6 +54,22 @@
     <footer class="hud-bottom">
       <button id="btn-menu" class="ctrl-btn ctrl-btn-settings">☰ 設定</button>
     </footer>
+
+    <!-- BGM確認モーダル（タイトル表示時） -->
+    <div id="bgm-confirm-overlay" class="overlay">
+      <div class="modal-card confirm-card">
+        <div class="title-emblem">南 無 阿 弥 陀 仏</div>
+        <h2>BGMを鳴らしますか？</h2>
+        <p class="guide-text" style="text-align: center;">
+          BGM「地獄のビート」を再生してプレイできます。<br />
+          設定メニューからいつでも消音にできます。
+        </p>
+        <div class="confirm-buttons">
+          <button id="btn-bgm-no" class="secondary-btn">🔇 いいえ</button>
+          <button id="btn-bgm-yes" class="primary-btn gyro-btn">🔊 はい</button>
+        </div>
+      </div>
+    </div>
 
     <!-- タイトル / シード設定モーダル -->
     <div id="title-overlay" class="overlay">
@@ -198,6 +214,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=10"></script>
+  <script type="module" src="./src/main.js?v=11"></script>
 </body>
 </html>

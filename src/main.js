@@ -1,15 +1,15 @@
-import { KANJI_LIST, DIFFICULTIES } from './config.js?v=10';
-import { generateWorld } from './generator.js?v=10';
-import { InputManager } from './input.js?v=10';
-import { SoundEngine } from './audio.js?v=10';
-import { GameEngine } from './engine.js?v=10';
-import { GameRenderer } from './renderer.js?v=10';
+import { KANJI_LIST, DIFFICULTIES } from './config.js?v=11';
+import { generateWorld } from './generator.js?v=11';
+import { InputManager } from './input.js?v=11';
+import { SoundEngine } from './audio.js?v=11';
+import { GameEngine } from './engine.js?v=11';
+import { GameRenderer } from './renderer.js?v=11';
 import {
   getBestRecord,
   saveClearRecord,
   listRecentRecords,
   formatTime,
-} from './storage.js?v=10';
+} from './storage.js?v=11';
 
 const PRESET_SEEDS = ['南無阿弥陀仏', '極楽浄土', '地獄巡り', '無間', 'kumonoito', 'enma-777'];
 const GYRO_GUIDE_SKIP_KEY = 'namu_maze_skip_gyro_guide_v1';
@@ -29,6 +29,9 @@ class App {
     this.pendingGyroAction = 'start'; // 'start' | 'toggle'
 
     this.dom = {
+      bgmConfirmOverlay: document.getElementById('bgm-confirm-overlay'),
+      btnBgmYes: document.getElementById('btn-bgm-yes'),
+      btnBgmNo: document.getElementById('btn-bgm-no'),
       titleOverlay: document.getElementById('title-overlay'),
       gyroGuideOverlay: document.getElementById('gyro-guide-overlay'),
       gyroGuideSkip: document.getElementById('gyro-guide-skip'),
@@ -82,6 +85,18 @@ class App {
   }
 
   bindUI() {
+    this.dom.btnBgmYes.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.setBgmEnabled(true);
+      this.dom.bgmConfirmOverlay.classList.add('hidden');
+    });
+
+    this.dom.btnBgmNo.addEventListener('click', () => {
+      this.sound.unlock();
+      this.sound.setBgmEnabled(false);
+      this.dom.bgmConfirmOverlay.classList.add('hidden');
+    });
+
     this.dom.seedInput.addEventListener('input', () => this.refreshTitlePreview());
     this.dom.difficultySelect.addEventListener('change', () => this.refreshTitlePreview());
 

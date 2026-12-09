@@ -4,6 +4,28 @@ export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgm = null;
+    this.bgmEnabled = false;
+  }
+
+  _ensureBgm() {
+    if (!this.bgm) {
+      this.bgm = new Audio(encodeURI('./地獄のビート.mp3'));
+      this.bgm.loop = true;
+      this.bgm.volume = 0.45;
+      this.bgm.preload = 'auto';
+    }
+    return this.bgm;
+  }
+
+  setBgmEnabled(enabled) {
+    this.bgmEnabled = !!enabled;
+    const bgm = this._ensureBgm();
+    if (this.bgmEnabled && !this.muted) {
+      bgm.play().catch(() => {});
+    } else {
+      bgm.pause();
+    }
   }
 
   unlock() {
@@ -16,10 +38,20 @@ export class SoundEngine {
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+    if (this.bgmEnabled && !this.muted && this.bgm && this.bgm.paused) {
+      this.bgm.play().catch(() => {});
+    }
   }
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.bgm) {
+      if (this.muted) {
+        this.bgm.pause();
+      } else if (this.bgmEnabled) {
+        this.bgm.play().catch(() => {});
+      }
+    }
     return this.muted;
   }
 

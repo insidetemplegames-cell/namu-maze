@@ -440,6 +440,10 @@ input[type="text"], select {
 }
 
 /* 設定・確認モーダル */
+#bgm-confirm-overlay {
+  z-index: 45;
+}
+
 #settings-overlay {
   z-index: 30;
 }
